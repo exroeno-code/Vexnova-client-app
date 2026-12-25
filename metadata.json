@@ -1,0 +1,6 @@
+{
+  "name": "VEXNOVA CLIENT",
+  "description": "Your business. Your projects. One place. Official customer application for VEXNOVA LABS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
