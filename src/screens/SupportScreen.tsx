@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type {
   DataViewState,
+  DocumentReference,
   NewSupportTicketInput,
   Project,
   SupportTicket,
@@ -23,6 +24,11 @@ import {
   TicketPriorityLabel,
   TicketStatusLabel,
 } from '../components/VexnovaUI';
+import {
+  AttachmentPanel,
+  ServiceRatingCard,
+  WhatsAppRefButton,
+} from '../components/FeatureWidgets';
 
 interface SupportScreenProps {
   tickets: SupportTicket[];
@@ -284,14 +290,22 @@ export function SupportScreen({
 
 interface TicketConversationScreenProps {
   ticket: SupportTicket;
+  uploadedBy: string;
   onBack: () => void;
   onSendReply: (ticketId: string, body: string) => Promise<void>;
+  onUploadFile: (ticketId: string, doc: DocumentReference) => void;
+  onRemoveFile: (ticketId: string, docId: string) => void;
+  onRateTicket: (ticketId: string, stars: number, comment: string) => void;
 }
 
 export function TicketConversationScreen({
   ticket,
+  uploadedBy,
   onBack,
   onSendReply,
+  onUploadFile,
+  onRemoveFile,
+  onRateTicket,
 }: TicketConversationScreenProps) {
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
@@ -310,60 +324,84 @@ export function TicketConversationScreen({
 
   return (
     <div className="flex flex-col min-h-full animate-vex-fade">
-      <div className="px-5 pt-4 pb-3 border-b border-white/[0.08] space-y-2 bg-[#090A0F]/95 sticky top-0 z-10">
+      <div className="px-5 pt-4 pb-3 border-b border-[#27272A] space-y-2.5 bg-[#0A0A0A]/95 sticky top-0 z-10">
         <div className="flex items-center justify-between">
           <button
             type="button"
             onClick={onBack}
-            className="min-h-[40px] -ml-2 px-2 flex items-center gap-1.5 text-sm font-medium text-[#B4B9C9] hover:text-white cursor-pointer"
+            className="min-h-[40px] -ml-2 px-2 flex items-center gap-1.5 text-sm font-medium text-[#D4D4D8] hover:text-white cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Support</span>
           </button>
-          <span className="font-mono text-[11px] text-[#848B9F] tabular-nums">
-            {ticket.referenceCode}
-          </span>
+          <WhatsAppRefButton
+            referenceCode={ticket.referenceCode}
+            title={ticket.subject}
+            label="WhatsApp"
+          />
         </div>
-        <h1 className="font-display text-[17px] font-semibold text-[#F3F4F8] leading-snug">
+        <h1 className="font-display text-[17px] font-semibold text-[#FAFAFA] leading-snug">
           {ticket.subject}
         </h1>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          <span className="font-mono text-[#A1A1AA] tabular-nums">{ticket.referenceCode}</span>
+          <span className="text-[#A1A1AA]" aria-hidden="true">·</span>
           <TicketStatusLabel status={ticket.status} />
-          <span className="text-[#848B9F]" aria-hidden="true">·</span>
+          <span className="text-[#A1A1AA]" aria-hidden="true">·</span>
           <TicketPriorityLabel priority={ticket.priority} />
         </div>
       </div>
 
-      {/* Message Thread */}
-      <div className="flex-1 px-5 py-4 space-y-3">
-        {ticket.messages.map((msg) => {
-          const isCustomer = msg.senderType === 'customer';
-          return (
-            <div
-              key={msg.id}
-              className={`flex flex-col ${isCustomer ? 'items-end' : 'items-start'}`}
-            >
-              <span className="text-[11px] text-[#848B9F] mb-1 px-1">
-                {msg.senderName} · {msg.sentAt}
-              </span>
+      {/* Message Thread + Attachments + Rating */}
+      <div className="flex-1 px-5 py-4 space-y-4">
+        <div className="space-y-3">
+          {ticket.messages.map((msg) => {
+            const isCustomer = msg.senderType === 'customer';
+            return (
               <div
-                className={`max-w-[88%] rounded-2xl px-4 py-3 text-[13px] leading-relaxed ${
-                  isCustomer
-                    ? 'bg-[#7C6AE6] text-white'
-                    : 'bg-[#151821] border border-white/[0.08] text-[#E5E7F0]'
-                }`}
+                key={msg.id}
+                className={`flex flex-col ${isCustomer ? 'items-end' : 'items-start'}`}
               >
-                {msg.body}
+                <span className="text-[11px] text-[#A1A1AA] mb-1 px-1">
+                  {msg.senderName} · {msg.sentAt}
+                </span>
+                <div
+                  className={`max-w-[88%] rounded-2xl px-4 py-3 text-[13px] leading-relaxed ${
+                    isCustomer
+                      ? 'bg-[#7C3AED] text-white'
+                      : 'bg-[#17171A] border border-[#27272A] text-[#E4E4E7]'
+                  }`}
+                >
+                  {msg.body}
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
+
+        <AttachmentPanel
+          title="Ticket attachments"
+          scopeType="ticket"
+          scopeId={ticket.id}
+          uploadedBy={uploadedBy}
+          files={ticket.attachments}
+          onUpload={(doc) => onUploadFile(ticket.id, doc)}
+          onRemove={(docId) => onRemoveFile(ticket.id, docId)}
+        />
+
+        {ticket.status === 'Resolved' && (
+          <ServiceRatingCard
+            prompt="How would you rate support on this ticket?"
+            existingRating={ticket.rating}
+            onSubmit={(stars, comment) => onRateTicket(ticket.id, stars, comment)}
+          />
+        )}
       </div>
 
       {/* Reply Composer */}
       <form
         onSubmit={handleSend}
-        className="px-4 py-3 border-t border-white/[0.08] bg-[#0F1117] flex items-center gap-2 sticky bottom-0"
+        className="px-4 py-3 border-t border-[#27272A] bg-[#121214] flex items-center gap-2 sticky bottom-0"
       >
         <input
           type="text"
@@ -371,13 +409,13 @@ export function TicketConversationScreen({
           onChange={(e) => setReply(e.target.value)}
           placeholder="Write a reply..."
           aria-label="Reply to support ticket"
-          className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#151821] border border-white/[0.12] text-[#F3F4F8] placeholder-[#6B7280] text-[13px] focus:outline-none focus:border-[#7C6AE6]"
+          className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] placeholder-[#71717A] text-[13px] focus:outline-none focus:border-[#7C3AED]"
         />
         <button
           type="submit"
           disabled={!reply.trim() || sending}
           aria-label="Send reply"
-          className="min-w-[44px] min-h-[44px] rounded-xl bg-[#7C6AE6] text-white flex items-center justify-center hover:bg-[#6D5BD6] disabled:opacity-45 cursor-pointer shrink-0"
+          className="min-w-[44px] min-h-[44px] rounded-xl bg-[#7C3AED] text-white flex items-center justify-center hover:bg-[#6D28D9] disabled:opacity-45 cursor-pointer shrink-0"
         >
           {sending ? (
             <Loader2 className="w-4 h-4 animate-spin" />

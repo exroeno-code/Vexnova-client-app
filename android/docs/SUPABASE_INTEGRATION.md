@@ -24,20 +24,33 @@ Column-level grants & RLS enforced on `public.profiles`:
 - Collapse consecutive whitespace and trim edges.
 - Enforce `char_length(display_name) <= 80`.
 
-## 3. Planned Future Tables (All RLS-Isolated by `auth.uid()`)
+## 3. Planned Future Tables (All RLS-Isolated by Company / `auth.uid()`)
 | Entity | Planned Table | Ownership / RLS Policy Scope |
 |---|---|---|
 | Customer Profile | `public.profiles` *(existing)* | Preserve existing schema, grants, and policies |
-| Projects | `projects` | `customer_id = auth.uid()` |
-| Project Milestones | `project_milestones` | Exists in `projects` owned by `auth.uid()` |
-| Service Requests | `service_requests` | `customer_id = auth.uid()` |
-| Support Tickets | `support_tickets` | `customer_id = auth.uid()` |
-| Support Messages | `support_messages` | Exists in `support_tickets` owned by `auth.uid()` |
+| Company Team Members | `company_members` | Active member of company (`user_id = auth.uid()`) |
+| Team Invitations | `company_invites` | Owner/admin of company; token hashed server-side |
+| Projects | `projects` | Company member access via `company_members` |
+| Project Milestones | `project_milestones` | Exists in accessible `projects`; approval writes audit timestamp |
+| Service Requests | `service_requests` | Company member access |
+| Support Tickets | `support_tickets` | Company member access |
+| Support Messages | `support_messages` | Exists in accessible `support_tickets` |
+| File Attachments | `attachments` + Storage bucket | Scoped to `project` / `request` / `ticket`; signed URLs only |
 | Notifications | `notifications` | `user_id = auth.uid()` |
-| Documents | `documents` + Storage bucket | Signed URLs restricted to owning customer project |
+| Alert Preferences | `notification_preferences` | `user_id = auth.uid()` *(never written to `public.profiles`)* |
+| Quotes & Line Items | `quotes`, `quote_items` | Accessible company; client may only transition `Pending -> Accepted/Declined` |
+| Invoices | `invoices` | Accessible company (read-only amount/status from client) |
+| M-Pesa Payments | `mpesa_payments` | Written **exclusively** by server-side Edge Function Daraja callback |
+| Project Lead Meetings | `meetings` | Accessible company; status confirmed by delivery lead |
+| Service Ratings | `service_ratings` | `user_id = auth.uid()` on resolved ticket or completed milestone |
 
-## 4. Auth & Credential Hygiene
+## 4. M-Pesa Daraja Integration Rule (Server-Side Only)
+- Milestone 1 simulates STK Push and receipt downloads strictly on the client preview.
+- In production, Android and Web call a **Supabase Edge Function** (e.g., `POST /functions/v1/mpesa-stk-push`) with the user's JWT.
+- Consumer key, consumer secret, passkey, and callback verification live strictly in server-side Edge Function secrets—**never** inside Android `BuildConfig`, APK resources, or Vite client bundles.
+
+## 5. Auth & Credential Hygiene
 - Match `Vexnova-home`'s **PKCE** auth flow (`Google OAuth` + passwordless email OTP via `signInWithOtp`).
 - Review Supabase CAPTCHA/Turnstile, rate limits, and custom SMTP before enabling production email links.
-- Supply only public `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (or legacy anon key) via gitignored `local.properties` / `BuildConfig`.
-- **Never** embed a `service_role` key, Turnstile secret, SMTP password, or database password in client code.
+- Supply only public `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` via gitignored `local.properties` / `BuildConfig`.
+- **Never** embed a `service_role` key, Turnstile secret, SMTP password, Daraja secret, or database password in client code.

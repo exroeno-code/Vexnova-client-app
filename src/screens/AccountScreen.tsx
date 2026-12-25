@@ -6,20 +6,61 @@ import {
   LogOut,
   Mail,
   MessageCircle,
+  Receipt,
   Shield,
+  Smartphone,
   UserCog,
+  Users,
   X,
 } from 'lucide-react';
-import type { CustomerProfile, LocalClientPreferences } from '../domain/models';
+import type {
+  AlertChannelSetting,
+  CustomerProfile,
+  LocalClientPreferences,
+} from '../domain/models';
 import { VEXNOVA_BRAND } from '../data/sampleData';
 import { DISPLAY_NAME_MAX_LENGTH, normalizeDisplayName } from '../lib/profile';
 import { AvatarImage, SampleDataBanner } from '../components/VexnovaUI';
 
+type AlertEventKey = keyof LocalClientPreferences;
+
+const ALERT_ROWS: { key: AlertEventKey; label: string; hint: string }[] = [
+  {
+    key: 'statusChanges',
+    label: 'Project & ticket status',
+    hint: 'When a status moves forward',
+  },
+  {
+    key: 'replies',
+    label: 'New replies & comments',
+    hint: 'Messages from your delivery team',
+  },
+  {
+    key: 'quotesAndInvoices',
+    label: 'Quotes & invoices',
+    hint: 'New estimates, due dates, receipts',
+  },
+  {
+    key: 'milestones',
+    label: 'Milestone approvals',
+    hint: 'Ready to review or sign off',
+  },
+];
+
 interface AccountScreenProps {
   profile: CustomerProfile;
   preferences: LocalClientPreferences;
+  pendingQuotesCount: number;
+  unpaidInvoicesCount: number;
+  teamCount: number;
   onUpdateDisplayName: (displayName: string) => void;
-  onUpdatePreferences: (patch: Partial<LocalClientPreferences>) => void;
+  onUpdatePreferences: (
+    eventKey: AlertEventKey,
+    channel: keyof AlertChannelSetting,
+    enabled: boolean
+  ) => void;
+  onOpenBilling: (section?: 'quotes' | 'invoices') => void;
+  onOpenTeam: () => void;
   onOpenSupport: () => void;
   onOpenNotifications: () => void;
   onSignOut: () => void;
@@ -28,8 +69,13 @@ interface AccountScreenProps {
 export function AccountScreen({
   profile,
   preferences,
+  pendingQuotesCount,
+  unpaidInvoicesCount,
+  teamCount,
   onUpdateDisplayName,
   onUpdatePreferences,
+  onOpenBilling,
+  onOpenTeam,
   onOpenSupport,
   onOpenNotifications,
   onSignOut,
@@ -45,6 +91,13 @@ export function AccountScreen({
     onUpdateDisplayName(normalizedDraft);
     setEditOpen(false);
   };
+
+  const billingSummary = [
+    pendingQuotesCount > 0 ? `${pendingQuotesCount} quote${pendingQuotesCount === 1 ? '' : 's'}` : null,
+    unpaidInvoicesCount > 0 ? `${unpaidInvoicesCount} unpaid` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <div className="px-5 pt-5 pb-8 space-y-6 animate-vex-fade">
@@ -80,6 +133,44 @@ export function AccountScreen({
         <div className="divide-y divide-[#27272A] border-t border-b border-[#27272A]">
           <button
             type="button"
+            onClick={() => onOpenBilling(unpaidInvoicesCount > 0 ? 'invoices' : 'quotes')}
+            className="w-full min-h-[56px] py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] cursor-pointer"
+          >
+            <span className="flex items-center gap-3 min-w-0">
+              <Receipt className="w-[18px] h-[18px] text-[#10B981] shrink-0" />
+              <span className="min-w-0">
+                <span className="block text-[14px] text-[#FAFAFA]">
+                  Quotes & Invoices
+                </span>
+                <span className="block text-[11px] text-[#A1A1AA] tabular-nums">
+                  {billingSummary || 'M-Pesa billing & receipts'}
+                </span>
+              </span>
+            </span>
+            <ChevronRight className="w-4 h-4 text-[#A1A1AA] shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenTeam}
+            className="w-full min-h-[56px] py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] cursor-pointer"
+          >
+            <span className="flex items-center gap-3 min-w-0">
+              <Users className="w-[18px] h-[18px] text-[#A78BFA] shrink-0" />
+              <span className="min-w-0">
+                <span className="block text-[14px] text-[#FAFAFA]">
+                  Company team
+                </span>
+                <span className="block text-[11px] text-[#A1A1AA] tabular-nums">
+                  {teamCount} {teamCount === 1 ? 'member' : 'members'} · Invite colleagues
+                </span>
+              </span>
+            </span>
+            <ChevronRight className="w-4 h-4 text-[#A1A1AA] shrink-0" />
+          </button>
+
+          <button
+            type="button"
             onClick={() => {
               setDraftName(profile.displayName);
               setEditOpen(true);
@@ -87,7 +178,7 @@ export function AccountScreen({
             className="w-full min-h-[54px] py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] cursor-pointer"
           >
             <span className="flex items-center gap-3 text-[14px] text-[#FAFAFA]">
-              <UserCog className="w-[18px] h-[18px] text-[#A78BFA]" />
+              <UserCog className="w-[18px] h-[18px] text-[#D4D4D8]" />
               <span>Edit display name</span>
             </span>
             <ChevronRight className="w-4 h-4 text-[#A1A1AA]" />
@@ -119,47 +210,90 @@ export function AccountScreen({
         </div>
       </section>
 
-      {/* Local Preferences */}
-      <section className="space-y-1">
-        <div className="flex items-center justify-between mb-2">
+      {/* Granular Push & Email Alerts */}
+      <section className="space-y-2">
+        <div className="flex items-center justify-between">
           <h3 className="text-xs font-medium text-[#A1A1AA]">
-            Device preferences
+            Alerts by push or email
           </h3>
           <span className="text-[11px] text-[#71717A]">Local only</span>
         </div>
-        <div className="divide-y divide-[#27272A] border-t border-b border-[#27272A]">
-          <label className="min-h-[56px] py-3 flex items-center justify-between gap-3 cursor-pointer">
-            <span className="flex items-center gap-3 text-[13px] text-[#FAFAFA]">
-              <Bell className="w-[18px] h-[18px] text-[#A1A1AA]" />
-              <span>Milestone & ticket alerts</span>
-            </span>
-            <input
-              type="checkbox"
-              checked={preferences.notificationsEnabled}
-              onChange={(e) =>
-                onUpdatePreferences({ notificationsEnabled: e.target.checked })
-              }
-              className="sr-only peer"
-            />
-            <span className="w-11 h-6 rounded-full bg-white/[0.12] peer-checked:bg-[#7C3AED] relative transition-colors shrink-0 after:content-[''] after:absolute after:top-1 after:left-1 after:w-4 after:h-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5" />
-          </label>
 
-          <label className="min-h-[56px] py-3 flex items-center justify-between gap-3 cursor-pointer">
-            <span className="flex items-center gap-3 text-[13px] text-[#FAFAFA]">
-              <Mail className="w-[18px] h-[18px] text-[#A1A1AA]" />
-              <span>Weekly executive digest</span>
+        <div className="rounded-2xl bg-[#17171A] border border-[#27272A] overflow-hidden">
+          <div className="grid grid-cols-[1fr_52px_52px] items-center px-3.5 py-2.5 border-b border-[#27272A] text-[10.5px] font-medium text-[#A1A1AA]">
+            <span>Event</span>
+            <span className="flex flex-col items-center gap-0.5">
+              <Smartphone className="w-3.5 h-3.5" />
+              <span>Push</span>
             </span>
-            <input
-              type="checkbox"
-              checked={preferences.emailDigestsEnabled}
-              onChange={(e) =>
-                onUpdatePreferences({ emailDigestsEnabled: e.target.checked })
-              }
-              className="sr-only peer"
-            />
-            <span className="w-11 h-6 rounded-full bg-white/[0.12] peer-checked:bg-[#7C3AED] relative transition-colors shrink-0 after:content-[''] after:absolute after:top-1 after:left-1 after:w-4 after:h-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5" />
-          </label>
+            <span className="flex flex-col items-center gap-0.5">
+              <Mail className="w-3.5 h-3.5" />
+              <span>Email</span>
+            </span>
+          </div>
+
+          <div className="divide-y divide-[#27272A]">
+            {ALERT_ROWS.map((row) => {
+              const setting = preferences[row.key];
+              return (
+                <div
+                  key={row.key}
+                  className="grid grid-cols-[1fr_52px_52px] items-center px-3.5 py-3 gap-2"
+                >
+                  <div className="min-w-0">
+                    <p className="text-[13px] text-[#FAFAFA] font-medium leading-snug">
+                      {row.label}
+                    </p>
+                    <p className="text-[11px] text-[#71717A] leading-snug">
+                      {row.hint}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={setting.push}
+                    aria-label={`${row.label} push alerts`}
+                    onClick={() =>
+                      onUpdatePreferences(row.key, 'push', !setting.push)
+                    }
+                    className={`mx-auto w-10 h-6 rounded-full relative transition-colors cursor-pointer ${
+                      setting.push ? 'bg-[#7C3AED]' : 'bg-white/[0.12]'
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform ${
+                        setting.push ? 'translate-x-4' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={setting.email}
+                    aria-label={`${row.label} email alerts`}
+                    onClick={() =>
+                      onUpdatePreferences(row.key, 'email', !setting.email)
+                    }
+                    className={`mx-auto w-10 h-6 rounded-full relative transition-colors cursor-pointer ${
+                      setting.email ? 'bg-[#2563EB]' : 'bg-white/[0.12]'
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform ${
+                        setting.email ? 'translate-x-4' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         </div>
+        <p className="text-[11px] text-[#71717A] leading-relaxed">
+          Alert choices stay on this device for now and are never written to `public.profiles`.
+        </p>
       </section>
 
       {/* Direct Contact */}

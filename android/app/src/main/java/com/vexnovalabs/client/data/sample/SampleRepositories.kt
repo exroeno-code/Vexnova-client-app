@@ -7,8 +7,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
+import java.text.NumberFormat
+import java.util.Locale
 
 const val DISPLAY_NAME_MAX_LENGTH = 80
+const val VEXNOVA_WHATSAPP_NUMBER = "254798303978"
+const val VEXNOVA_BOOKING_URL = "https://vexnovalabs.vercel.app/work-with-us"
 
 /** Mirrors Vexnova-home/src/lib/profile.ts normalizeDisplayName() */
 fun normalizeDisplayName(value: String): String {
@@ -20,9 +26,37 @@ fun normalizeDisplayName(value: String): String {
         .take(DISPLAY_NAME_MAX_LENGTH)
 }
 
+fun buildWhatsAppRefUrl(referenceCode: String, contextTitle: String): String {
+    val message = "Hello VEXNOVA LABS, regarding $referenceCode ($contextTitle):"
+    val encoded = URLEncoder.encode(message, StandardCharsets.UTF_8.toString())
+    return "https://wa.me/$VEXNOVA_WHATSAPP_NUMBER?text=$encoded"
+}
+
+fun normalizeKenyanMpesaPhone(raw: String): String? {
+    val digits = raw.filter { it.isDigit() }
+    val normalized = when {
+        digits.startsWith("254") && digits.length == 12 -> digits
+        digits.startsWith("0") && digits.length == 10 -> "254${digits.drop(1)}"
+        (digits.startsWith("7") || digits.startsWith("1")) && digits.length == 9 -> "254$digits"
+        else -> return null
+    }
+    val sub = normalized.drop(3)
+    return if (sub.startsWith("7") || sub.startsWith("1")) normalized else null
+}
+
+fun formatKes(amount: Long): String {
+    val fmt = NumberFormat.getIntegerInstance(Locale.US)
+    return "KES ${fmt.format(amount)}"
+}
+
+fun generateSampleMpesaReceipt(): String {
+    val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    return "SIM" + (1..7).map { chars.random() }.joinToString("")
+}
+
 /**
  * Official divisions & brand metadata from https://github.com/exroeno-code/Vexnova-home.
- * Customer projects, requests, and tickets below are clearly labeled illustrative sample records.
+ * Customer projects, billing, team, requests, and tickets below are illustrative sample records.
  */
 object SampleDataSource {
     val profile = CustomerProfile(
@@ -164,12 +198,15 @@ object SampleDataSource {
             targetWindow = "Q2 2027",
             updatedLabel = "Updated 2h ago",
             milestones = listOf(
-                ProjectMilestone("m1", "Domain architecture & API contracts", "Oct 18, 2026", MilestoneState.Completed, "Finalized REST/GraphQL specifications."),
-                ProjectMilestone("m2", "Core fulfillment service & ledger sync", "Nov 29, 2026", MilestoneState.Completed, "Deployed inventory sync across staging."),
-                ProjectMilestone("m3", "Partner portal & pilot rollout", "Jan 22, 2027", MilestoneState.Active, "Onboarding pilot operations teams.")
+                ProjectMilestone("m1", "Domain architecture & API contracts", "Oct 18, 2026", MilestoneState.Completed, "Finalized REST/GraphQL specifications.", approvedAt = "Oct 19, 2026"),
+                ProjectMilestone("m2", "Core fulfillment service & ledger sync", "Nov 29, 2026", MilestoneState.Completed, "Deployed inventory sync across staging.", approvedAt = "Nov 30, 2026"),
+                ProjectMilestone("m3", "Partner portal & pilot rollout", "Jan 22, 2027", MilestoneState.AwaitingApproval, "Staging portal ready for stakeholder sign-off.")
             ),
             updates = listOf(
                 ProjectUpdate("u1", "VEXNOVA Delivery Team", "Dec 25", "Pilot warehouse batch reconciliation completed ahead of schedule.")
+            ),
+            documents = listOf(
+                DocumentReference("doc-1", AttachmentScope.Project, "proj-meridian-core", "VX-204_API_Contracts_v2.pdf", "Architecture", "1.4 MB", "Dec 18, 2026", "Enosh Yeswa")
             )
         ),
         Project(
@@ -185,9 +222,9 @@ object SampleDataSource {
             targetWindow = "Jan 2027",
             updatedLabel = "Updated yesterday",
             milestones = listOf(
-                ProjectMilestone("m21", "Workflow audit & bottleneck mapping", "Nov 04, 2026", MilestoneState.Completed, "Documented repetitive triage steps."),
-                ProjectMilestone("m22", "Private knowledge retrieval setup", "Dec 09, 2026", MilestoneState.Completed, "Validated internal policy lookup with human approval."),
-                ProjectMilestone("m23", "Operations UAT & sign-off", "Jan 08, 2027", MilestoneState.Active, "Awaiting stakeholder review.")
+                ProjectMilestone("m21", "Workflow audit & bottleneck mapping", "Nov 04, 2026", MilestoneState.Completed, "Documented repetitive triage steps.", approvedAt = "Nov 05, 2026"),
+                ProjectMilestone("m22", "Private knowledge retrieval setup", "Dec 09, 2026", MilestoneState.Completed, "Validated internal policy lookup with human approval.", approvedAt = "Dec 10, 2026"),
+                ProjectMilestone("m23", "Operations UAT & sign-off", "Jan 08, 2027", MilestoneState.AwaitingApproval, "UAT summary ready — please approve or request adjustments.")
             ),
             updates = listOf(
                 ProjectUpdate("u21", "VEXNOVA AI Team", "Dec 24", "Published UAT summary report prior to production go-live.")
@@ -207,7 +244,10 @@ object SampleDataSource {
             timeline = "6-8 weeks",
             status = RequestStatus.UnderReview,
             createdAt = "Dec 18, 2026",
-            updatedAt = "Dec 23, 2026"
+            updatedAt = "Dec 23, 2026",
+            attachments = listOf(
+                DocumentReference("doc-r1", AttachmentScope.Request, "req-001", "Field_Device_Specs.txt", "Attachment", "18 KB", "Dec 18, 2026", "Daniel Mercer")
+            )
         )
     )
 
@@ -225,12 +265,119 @@ object SampleDataSource {
                 SupportMessage("msg-1", true, "Daniel Mercer", "Can we confirm the Android client only selects user_id and display_name and updates strictly display_name?", "Yesterday, 16:15"),
                 SupportMessage("msg-2", false, "VEXNOVA LABS Team", "Confirmed — migration 0001 limits updates to display_name (max 80 chars) and keeps created_at database-controlled.", "Today, 09:42")
             )
+        ),
+        SupportTicket(
+            id = "tkt-002",
+            referenceCode = "SUP-479",
+            subject = "Staging SSL renewal check",
+            projectId = "proj-claims-automation",
+            projectTitle = "AI Workflow Audit & Intake Triage",
+            priority = TicketPriority.Standard,
+            status = TicketStatus.Resolved,
+            updatedAt = "Dec 22",
+            messages = listOf(
+                SupportMessage("msg-3", true, "Daniel Mercer", "Can VEX Shield verify the auto-renewal status on our staging endpoint?", "Dec 21"),
+                SupportMessage("msg-4", false, "VEXNOVA LABS Team", "Verified — TLS certificate renewed and monitoring alert confirmed green.", "Dec 22")
+            )
+        )
+    )
+
+    val team = listOf(
+        TeamMember("tm-1", "Daniel Mercer", "d.mercer@meridian-holdings.example", TeamRole.Owner, "Active", "Oct 01, 2026", "All company projects"),
+        TeamMember("tm-2", "Grace Wanjiku", "g.wanjiku@meridian-holdings.example", TeamRole.Member, "Active", "Nov 12, 2026", "VX-204 · VX-219"),
+        TeamMember("tm-3", "Brian Otieno", "b.otieno@meridian-holdings.example", TeamRole.Viewer, "Pending", "Dec 20, 2026", "VX-204")
+    )
+
+    val quotes = listOf(
+        ClientQuote(
+            id = "qt-001",
+            referenceCode = "QT-301",
+            title = "VEX Shield Continuous Monitoring Add-on",
+            projectId = "proj-meridian-core",
+            projectTitle = "Regional Supply Chain Portal",
+            validUntil = "Jan 15, 2027",
+            summary = "Automated SSL, uptime, and security header monitoring across production endpoints.",
+            status = QuoteStatus.Pending,
+            items = listOf(
+                QuoteLineItem("qi-1", "Monitoring setup & alert routing", 18000),
+                QuoteLineItem("qi-2", "Quarterly posture review", 12000)
+            ),
+            totalKes = 30000,
+            issuedAt = "Dec 22, 2026"
+        ),
+        ClientQuote(
+            id = "qt-002",
+            referenceCode = "QT-298",
+            title = "AI Workflow Audit & Sprint",
+            projectId = "proj-claims-automation",
+            projectTitle = "AI Workflow Audit & Intake Triage",
+            validUntil = "Dec 01, 2026",
+            summary = "Discovery workshop, triage pipeline blueprint, and staging deployment.",
+            status = QuoteStatus.Accepted,
+            items = listOf(
+                QuoteLineItem("qi-3", "Workflow audit & bottleneck mapping", 35000),
+                QuoteLineItem("qi-4", "VEX Desk pilot setup", 50000)
+            ),
+            totalKes = 85000,
+            issuedAt = "Nov 15, 2026",
+            decidedAt = "Nov 18, 2026"
+        )
+    )
+
+    val invoices = listOf(
+        ClientInvoice(
+            id = "inv-001",
+            referenceCode = "INV-2026-014",
+            title = "Milestone 3 — Partner Portal Pilot",
+            projectId = "proj-meridian-core",
+            projectTitle = "Regional Supply Chain Portal",
+            dueDate = "Jan 10, 2027",
+            issuedAt = "Dec 23, 2026",
+            amountKes = 45000,
+            status = InvoiceStatus.Unpaid,
+            items = listOf(
+                QuoteLineItem("ii-1", "Partner portal UI & pilot onboarding", 35000),
+                QuoteLineItem("ii-2", "Dispatch API reconciliation tests", 10000)
+            )
+        ),
+        ClientInvoice(
+            id = "inv-002",
+            referenceCode = "INV-2026-011",
+            title = "Milestone 2 — Core Fulfillment Sync",
+            projectId = "proj-meridian-core",
+            projectTitle = "Regional Supply Chain Portal",
+            dueDate = "Dec 05, 2026",
+            issuedAt = "Nov 25, 2026",
+            amountKes = 60000,
+            status = InvoiceStatus.Paid,
+            paidAt = "Dec 02, 2026",
+            mpesaReceiptCode = "SIM84K92LP",
+            mpesaPhone = "254712345678",
+            items = listOf(
+                QuoteLineItem("ii-3", "Fulfillment service & ledger sync", 60000)
+            )
+        )
+    )
+
+    val meetings = listOf(
+        LeadMeeting(
+            id = "mtg-001",
+            projectId = "proj-meridian-core",
+            projectCode = "VX-204",
+            projectTitle = "Regional Supply Chain Portal",
+            leadName = "Enosh Yeswa",
+            dateLabel = "Tue, Dec 29",
+            timeSlot = "11:00 EAT",
+            topic = "Review pilot rollout feedback and sign off Milestone 3.",
+            status = "Confirmed",
+            createdAt = "Dec 24, 2026"
         )
     )
 
     val notifications = listOf(
-        AppNotification("notif-1", NotificationCategory.Project, "Pilot reconciliation milestone updated", "Regional Supply Chain Portal (VX-204) completed batch checks.", "2h ago", false),
-        AppNotification("notif-2", NotificationCategory.Support, "New reply on SUP-482", "VEXNOVA LABS confirmed column-level grants on public.profiles.", "3h ago", false)
+        AppNotification("notif-1", NotificationCategory.Project, "Milestone ready for sign-off", "Regional Supply Chain Portal (VX-204) is awaiting your approval.", "2h ago", false),
+        AppNotification("notif-2", NotificationCategory.Billing, "Invoice INV-2026-014 issued", "KES 45,000 due Jan 10, 2027 · Pay with M-Pesa.", "5h ago", false),
+        AppNotification("notif-3", NotificationCategory.Support, "New reply on SUP-482", "VEXNOVA LABS confirmed column-level grants on public.profiles.", "Yesterday", true)
     )
 }
 
@@ -259,9 +406,64 @@ class SampleAuthRepository : AuthRepository {
 class SampleProjectRepository : ProjectRepository {
     private val projects = MutableStateFlow(SampleDataSource.projects)
     override fun observeProjects(userId: String): Flow<List<Project>> = projects.asStateFlow()
+
     override suspend fun getProjectById(projectId: String): Result<Project> {
         val found = projects.value.find { it.id == projectId }
         return found?.let { Result.success(it) } ?: Result.failure(NoSuchElementException("Project not found"))
+    }
+
+    override suspend fun approveMilestone(projectId: String, milestoneId: String, approverName: String): Result<Project> {
+        var updated: Project? = null
+        projects.update { list ->
+            list.map { p ->
+                if (p.id != projectId) p else {
+                    val ms = p.milestones.map { m ->
+                        if (m.id == milestoneId) m.copy(state = MilestoneState.Completed, approvedAt = "Today", changeRequestNote = null) else m
+                    }
+                    val pct = (ms.count { it.state == MilestoneState.Completed } * 100) / ms.size.coerceAtLeast(1)
+                    p.copy(
+                        milestones = ms,
+                        progressPercent = pct,
+                        updatedLabel = "Just now",
+                        updates = listOf(ProjectUpdate("upd-${System.currentTimeMillis()}", approverName, "Just now", "Approved milestone.")) + p.updates
+                    ).also { updated = it }
+                }
+            }
+        }
+        return updated?.let { Result.success(it) } ?: Result.failure(NoSuchElementException("Project not found"))
+    }
+
+    override suspend fun requestMilestoneChanges(projectId: String, milestoneId: String, note: String, authorName: String): Result<Project> {
+        var updated: Project? = null
+        projects.update { list ->
+            list.map { p ->
+                if (p.id != projectId) p else {
+                    val ms = p.milestones.map { m ->
+                        if (m.id == milestoneId) m.copy(state = MilestoneState.ChangesRequested, changeRequestNote = note) else m
+                    }
+                    p.copy(
+                        milestones = ms,
+                        updatedLabel = "Just now",
+                        updates = listOf(ProjectUpdate("upd-${System.currentTimeMillis()}", authorName, "Just now", "Requested changes: $note")) + p.updates
+                    ).also { updated = it }
+                }
+            }
+        }
+        return updated?.let { Result.success(it) } ?: Result.failure(NoSuchElementException("Project not found"))
+    }
+
+    override suspend fun rateMilestone(projectId: String, milestoneId: String, rating: ServiceRating): Result<Project> {
+        var updated: Project? = null
+        projects.update { list ->
+            list.map { p ->
+                if (p.id != projectId) p else {
+                    p.copy(
+                        milestones = p.milestones.map { m -> if (m.id == milestoneId) m.copy(rating = rating) else m }
+                    ).also { updated = it }
+                }
+            }
+        }
+        return updated?.let { Result.success(it) } ?: Result.failure(NoSuchElementException("Project not found"))
     }
 }
 
@@ -283,7 +485,8 @@ class SampleServiceRequestRepository : ServiceRequestRepository {
             timeline = input.timeline,
             status = RequestStatus.Submitted,
             createdAt = "Today",
-            updatedAt = "Just now"
+            updatedAt = "Just now",
+            attachments = input.attachments
         )
         requests.update { listOf(created) + it }
         return Result.success(created)
@@ -308,7 +511,8 @@ class SampleSupportRepository : SupportRepository {
             updatedAt = "Just now",
             messages = listOf(
                 SupportMessage("msg-${System.currentTimeMillis()}", true, SampleDataSource.profile.displayName, input.message, "Just now")
-            )
+            ),
+            attachments = input.attachments
         )
         tickets.update { listOf(created) + it }
         return Result.success(created)
@@ -328,5 +532,100 @@ class SampleSupportRepository : SupportRepository {
             }
         }
         return updatedTicket?.let { Result.success(it) } ?: Result.failure(NoSuchElementException("Ticket not found"))
+    }
+
+    override suspend fun rateTicket(ticketId: String, rating: ServiceRating): Result<SupportTicket> {
+        var updatedTicket: SupportTicket? = null
+        tickets.update { list ->
+            list.map { ticket ->
+                if (ticket.id == ticketId) ticket.copy(rating = rating).also { updatedTicket = it } else ticket
+            }
+        }
+        return updatedTicket?.let { Result.success(it) } ?: Result.failure(NoSuchElementException("Ticket not found"))
+    }
+}
+
+class SampleTeamRepository : TeamRepository {
+    private val members = MutableStateFlow(SampleDataSource.team)
+    override fun observeTeam(userId: String): Flow<List<TeamMember>> = members.asStateFlow()
+
+    override suspend fun inviteMember(email: String, name: String, role: TeamRole, projectAccess: String): Result<TeamMember> {
+        val created = TeamMember(
+            id = "tm-${System.currentTimeMillis()}",
+            name = name.ifBlank { email.substringBefore("@") },
+            email = email.trim().lowercase(),
+            role = role,
+            status = "Pending",
+            addedAt = "Just now",
+            projectAccess = projectAccess
+        )
+        members.update { it + created }
+        return Result.success(created)
+    }
+
+    override suspend fun revokeMember(memberId: String): Result<Unit> {
+        members.update { list -> list.filterNot { it.id == memberId } }
+        return Result.success(Unit)
+    }
+}
+
+class SampleQuoteRepository : QuoteRepository {
+    private val quotes = MutableStateFlow(SampleDataSource.quotes)
+    override fun observeQuotes(userId: String): Flow<List<ClientQuote>> = quotes.asStateFlow()
+
+    override suspend fun acceptQuote(quoteId: String): Result<ClientQuote> {
+        var updated: ClientQuote? = null
+        quotes.update { list ->
+            list.map { q ->
+                if (q.id == quoteId) q.copy(status = QuoteStatus.Accepted, decidedAt = "Today").also { updated = it } else q
+            }
+        }
+        return updated?.let { Result.success(it) } ?: Result.failure(NoSuchElementException("Quote not found"))
+    }
+
+    override suspend fun declineQuote(quoteId: String, reason: String): Result<ClientQuote> {
+        var updated: ClientQuote? = null
+        quotes.update { list ->
+            list.map { q ->
+                if (q.id == quoteId) q.copy(status = QuoteStatus.Declined, decisionNote = reason.ifBlank { null }, decidedAt = "Today").also { updated = it } else q
+            }
+        }
+        return updated?.let { Result.success(it) } ?: Result.failure(NoSuchElementException("Quote not found"))
+    }
+}
+
+class SampleInvoiceRepository : InvoiceRepository {
+    private val invoices = MutableStateFlow(SampleDataSource.invoices)
+    override fun observeInvoices(userId: String): Flow<List<ClientInvoice>> = invoices.asStateFlow()
+
+    override suspend fun payInvoiceWithMpesa(invoiceId: String, phone: String): Result<ClientInvoice> {
+        val normalized = normalizeKenyanMpesaPhone(phone)
+            ?: return Result.failure(IllegalArgumentException("Enter a valid Kenyan M-Pesa number."))
+        delay(800)
+        val receipt = generateSampleMpesaReceipt()
+        var updated: ClientInvoice? = null
+        invoices.update { list ->
+            list.map { inv ->
+                if (inv.id == invoiceId) {
+                    inv.copy(
+                        status = InvoiceStatus.Paid,
+                        paidAt = "Today",
+                        mpesaPhone = normalized,
+                        mpesaReceiptCode = receipt
+                    ).also { updated = it }
+                } else inv
+            }
+        }
+        return updated?.let { Result.success(it) } ?: Result.failure(NoSuchElementException("Invoice not found"))
+    }
+}
+
+class SampleMeetingRepository : MeetingRepository {
+    private val meetings = MutableStateFlow(SampleDataSource.meetings)
+    override fun observeMeetings(userId: String): Flow<List<LeadMeeting>> = meetings.asStateFlow()
+
+    override suspend fun requestMeeting(meeting: LeadMeeting): Result<LeadMeeting> {
+        meetings.update { listOf(meeting) + it }
+        return Result.success(meeting)
     }
 }

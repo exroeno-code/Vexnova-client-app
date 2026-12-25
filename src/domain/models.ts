@@ -7,7 +7,7 @@ export type DataViewState = 'default' | 'loading' | 'empty' | 'error';
 
 export type ProjectStatus = 'Active' | 'In Review' | 'Planning' | 'Completed';
 
-export type MilestoneState = 'completed' | 'active' | 'upcoming';
+export type MilestoneState = 'completed' | 'active' | 'upcoming' | 'awaiting_approval' | 'changes_requested';
 
 export type ServiceDivisionId =
   | 'software-engineering'
@@ -22,19 +22,16 @@ export type TicketPriority = 'Standard' | 'High' | 'Critical';
 
 export type TicketStatus = 'Open' | 'In Progress' | 'Resolved';
 
-export type NotificationCategory = 'Project' | 'Request' | 'Support' | 'Account';
+export type NotificationCategory = 'Project' | 'Request' | 'Support' | 'Billing' | 'Team' | 'Account';
 
 export type MainTab = 'home' | 'projects' | 'services' | 'requests' | 'account';
 
-/**
- * Mirrors the exact existing VEXNOVA LABS Supabase `public.profiles` table:
- *   user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE
- *   display_name text NOT NULL DEFAULT '' CHECK (char_length(display_name) <= 80)
- *   created_at timestamptz (database-controlled; NOT granted for SELECT/UPDATE to authenticated)
- *
- * Column grants: SELECT (user_id, display_name), INSERT (user_id, display_name), UPDATE (display_name).
- * `email` and `avatarUrl` originate from auth.users / session metadata, not `public.profiles`.
- */
+export type TeamRole = 'Owner' | 'Member' | 'Viewer';
+
+export type QuoteStatus = 'Pending' | 'Accepted' | 'Declined';
+
+export type InvoiceStatus = 'Unpaid' | 'Paid' | 'Overdue';
+
 export interface CustomerProfile {
   userId: string;
   displayName: string;
@@ -42,13 +39,38 @@ export interface CustomerProfile {
   avatarUrl: string | null;
 }
 
+export interface AlertChannelSetting {
+  push: boolean;
+  email: boolean;
+}
+
 /**
  * Stored locally on device in Milestone 1 (or in a separate future table).
  * Never written to `public.profiles`.
  */
 export interface LocalClientPreferences {
-  notificationsEnabled: boolean;
-  emailDigestsEnabled: boolean;
+  statusChanges: AlertChannelSetting;
+  replies: AlertChannelSetting;
+  quotesAndInvoices: AlertChannelSetting;
+  milestones: AlertChannelSetting;
+}
+
+export interface ServiceRating {
+  stars: number; // 1..5
+  comment: string;
+  submittedAt: string;
+}
+
+export interface DocumentReference {
+  id: string;
+  scopeType: 'project' | 'request' | 'ticket';
+  scopeId: string;
+  fileName: string;
+  category: 'Architecture' | 'Specification' | 'Report' | 'Contract' | 'Attachment' | 'Receipt';
+  sizeLabel: string;
+  uploadedAt: string;
+  uploadedBy: string;
+  downloadContent?: string;
 }
 
 export interface ProjectMilestone {
@@ -57,6 +79,9 @@ export interface ProjectMilestone {
   targetDate: string;
   state: MilestoneState;
   summary: string;
+  changeRequestNote?: string;
+  approvedAt?: string;
+  rating?: ServiceRating;
 }
 
 export interface ProjectUpdate {
@@ -64,15 +89,6 @@ export interface ProjectUpdate {
   author: string;
   dateLabel: string;
   note: string;
-}
-
-export interface DocumentReference {
-  id: string;
-  projectId: string;
-  fileName: string;
-  category: 'Architecture' | 'Specification' | 'Report' | 'Contract';
-  sizeLabel: string;
-  uploadedAt: string;
 }
 
 export interface Project {
@@ -119,6 +135,7 @@ export interface ServiceRequest {
   status: RequestStatus;
   createdAt: string;
   updatedAt: string;
+  attachments: DocumentReference[];
 }
 
 export interface SupportMessage {
@@ -139,6 +156,69 @@ export interface SupportTicket {
   status: TicketStatus;
   updatedAt: string;
   messages: SupportMessage[];
+  attachments: DocumentReference[];
+  rating?: ServiceRating;
+}
+
+export interface TeamMember {
+  id: string;
+  name: string;
+  email: string;
+  role: TeamRole;
+  status: 'Active' | 'Pending';
+  addedAt: string;
+  projectAccess: string;
+}
+
+export interface QuoteLineItem {
+  id: string;
+  label: string;
+  amountKes: number;
+}
+
+export interface ClientQuote {
+  id: string;
+  referenceCode: string;
+  title: string;
+  projectId?: string;
+  projectTitle?: string;
+  validUntil: string;
+  summary: string;
+  status: QuoteStatus;
+  items: QuoteLineItem[];
+  totalKes: number;
+  issuedAt: string;
+  decisionNote?: string;
+  decidedAt?: string;
+}
+
+export interface ClientInvoice {
+  id: string;
+  referenceCode: string;
+  title: string;
+  projectId?: string;
+  projectTitle?: string;
+  dueDate: string;
+  issuedAt: string;
+  amountKes: number;
+  status: InvoiceStatus;
+  paidAt?: string;
+  mpesaReceiptCode?: string;
+  mpesaPhone?: string;
+  items: QuoteLineItem[];
+}
+
+export interface LeadMeeting {
+  id: string;
+  projectId?: string;
+  projectCode?: string;
+  projectTitle: string;
+  leadName: string;
+  dateLabel: string;
+  timeSlot: string;
+  topic: string;
+  status: 'Requested' | 'Confirmed';
+  createdAt: string;
 }
 
 export interface AppNotification {
@@ -152,6 +232,8 @@ export interface AppNotification {
     | { type: 'project'; projectId: string }
     | { type: 'request'; requestId: string }
     | { type: 'ticket'; ticketId: string }
+    | { type: 'billing'; section: 'quotes' | 'invoices' }
+    | { type: 'team' }
     | { type: 'account' };
 }
 
@@ -161,6 +243,7 @@ export interface NewServiceRequestInput {
   description: string;
   requirements: string[];
   timeline: string;
+  attachments?: DocumentReference[];
 }
 
 export interface NewSupportTicketInput {
@@ -168,4 +251,5 @@ export interface NewSupportTicketInput {
   projectId?: string;
   priority: TicketPriority;
   message: string;
+  attachments?: DocumentReference[];
 }

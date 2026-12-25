@@ -5,7 +5,9 @@ import {
   FileText,
   FolderKanban,
   LifeBuoy,
+  Receipt,
   User,
+  Users,
 } from 'lucide-react';
 import type {
   AppNotification,
@@ -27,6 +29,10 @@ function CategoryIcon({ category }: { category: NotificationCategory }) {
       return <FileText className={cls} />;
     case 'Support':
       return <LifeBuoy className="w-4 h-4 text-[#60A5FA] shrink-0" />;
+    case 'Billing':
+      return <Receipt className="w-4 h-4 text-[#10B981] shrink-0" />;
+    case 'Team':
+      return <Users className="w-4 h-4 text-[#A78BFA] shrink-0" />;
     case 'Account':
       return <User className="w-4 h-4 text-[#B4B9C9] shrink-0" />;
   }

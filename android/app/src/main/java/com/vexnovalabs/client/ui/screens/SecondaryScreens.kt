@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.vexnovalabs.client.domain.model.*
@@ -148,10 +149,11 @@ fun RequestsScreen(
                 color = SurfaceElevated,
                 border = BorderStroke(1.dp, OutlineSubtle)
             ) {
-                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("${req.referenceCode} · ${req.status.label}", style = MaterialTheme.typography.labelMedium, color = BrandVioletSoft)
                     Text(req.projectTitle, style = MaterialTheme.typography.titleMedium)
                     Text(req.divisionName, style = MaterialTheme.typography.bodySmall)
+                    WhatsAppRefButton(req.referenceCode, req.projectTitle, "Follow up on WhatsApp", Modifier.fillMaxWidth())
                 }
             }
         }
@@ -193,12 +195,15 @@ fun SupportScreen(
 fun TicketConversationScreen(
     ticket: SupportTicket,
     onBack: () -> Unit,
-    onSendReply: (String) -> Unit
+    onSendReply: (String) -> Unit,
+    onRateTicket: (Int, String) -> Unit
 ) {
     var draft by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(20.dp)) {
         TextButton(onClick = onBack) { Text("Back to Support") }
         Text(ticket.subject, style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(6.dp))
+        WhatsAppRefButton(ticket.referenceCode, ticket.subject, "WhatsApp with ${ticket.referenceCode}", Modifier.fillMaxWidth())
         Spacer(Modifier.height(12.dp))
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(ticket.messages, key = { it.id }) { msg ->
@@ -211,6 +216,15 @@ fun TicketConversationScreen(
                         Spacer(Modifier.height(4.dp))
                         Text(msg.body, style = MaterialTheme.typography.bodyMedium, color = InkPrimary)
                     }
+                }
+            }
+            if (ticket.status == TicketStatus.Resolved) {
+                item {
+                    ServiceRatingCard(
+                        prompt = "How was our support on ${ticket.referenceCode}?",
+                        existingRating = ticket.rating,
+                        onSubmit = onRateTicket
+                    )
                 }
             }
         }
@@ -271,32 +285,91 @@ fun NotificationsScreen(
 @Composable
 fun AccountScreen(
     profile: CustomerProfile,
+    preferences: LocalClientPreferences,
+    onUpdatePreferences: ((LocalClientPreferences) -> LocalClientPreferences) -> Unit,
+    onOpenBilling: () -> Unit,
+    onOpenTeam: () -> Unit,
     onOpenSupport: () -> Unit,
     onSignOut: () -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Account", style = MaterialTheme.typography.headlineMedium)
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = SurfaceElevated,
-            border = BorderStroke(1.dp, OutlineSubtle)
-        ) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(profile.displayName.ifBlank { "No display name set" }, style = MaterialTheme.typography.titleLarge)
-                Text(profile.email, style = MaterialTheme.typography.bodySmall)
-                Text("public.profiles · display_name (max 80 chars)", style = MaterialTheme.typography.labelMedium)
+        item {
+            Text("Account", style = MaterialTheme.typography.headlineMedium)
+        }
+        item {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = SurfaceElevated,
+                border = BorderStroke(1.dp, OutlineSubtle)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(profile.displayName.ifBlank { "No display name set" }, style = MaterialTheme.typography.titleLarge)
+                    Text(profile.email, style = MaterialTheme.typography.bodySmall)
+                    Text("public.profiles · display_name (max 80 chars)", style = MaterialTheme.typography.labelMedium)
+                }
             }
         }
-        OutlinedButton(onClick = onOpenSupport, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-            Text("Support center")
+        item {
+            OutlinedButton(onClick = onOpenBilling, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                Text("Quotes & Invoices (M-Pesa)")
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = onOpenTeam, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                Text("Company team")
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = onOpenSupport, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+                Text("Support center")
+            }
         }
-        Button(
-            onClick = onSignOut,
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = SurfaceHigh, contentColor = StateDanger)
-        ) { Text("Sign out") }
+        item {
+            Text("Alerts by push or email (local only)", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
+            AlertPrefRow("Status changes", preferences.statusChanges) { next ->
+                onUpdatePreferences { it.copy(statusChanges = next) }
+            }
+            AlertPrefRow("Replies & comments", preferences.replies) { next ->
+                onUpdatePreferences { it.copy(replies = next) }
+            }
+            AlertPrefRow("Quotes & invoices", preferences.quotesAndInvoices) { next ->
+                onUpdatePreferences { it.copy(quotesAndInvoices = next) }
+            }
+            AlertPrefRow("Milestone approvals", preferences.milestones) { next ->
+                onUpdatePreferences { it.copy(milestones = next) }
+            }
+        }
+        item {
+            Button(
+                onClick = onSignOut,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = SurfaceHigh, contentColor = StateDanger)
+            ) { Text("Sign out") }
+        }
+    }
+}
+
+@Composable
+private fun AlertPrefRow(
+    label: String,
+    setting: AlertChannelSetting,
+    onChange: (AlertChannelSetting) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Push", style = MaterialTheme.typography.labelMedium)
+            Switch(checked = setting.push, onCheckedChange = { onChange(setting.copy(push = it)) })
+            Spacer(Modifier.width(6.dp))
+            Text("Email", style = MaterialTheme.typography.labelMedium)
+            Switch(checked = setting.email, onCheckedChange = { onChange(setting.copy(email = it)) })
+        }
     }
 }

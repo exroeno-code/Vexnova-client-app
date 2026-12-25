@@ -36,6 +36,8 @@ val InkMuted = Color(0xFFA1A1AA)        // oklch(0.712 0.013 286.1)`,
     data object Support : VexnovaRoute("support")
     data object TicketDetail : VexnovaRoute("support/{ticketId}")
     data object Notifications : VexnovaRoute("notifications")
+    data object Billing : VexnovaRoute("billing?section={section}")
+    data object Team : VexnovaRoute("team")
     data object Account : VexnovaRoute("account")
 }
 
@@ -127,6 +129,8 @@ export function AndroidBlueprintPanel({
     { id: 'services', label: 'Services' },
     { id: 'requests', label: 'Requests' },
     { id: 'support', label: 'Support' },
+    { id: 'billing', label: 'Billing' },
+    { id: 'team', label: 'Team' },
     { id: 'notifications', label: 'Notifications' },
     { id: 'account', label: 'Account' },
   ];

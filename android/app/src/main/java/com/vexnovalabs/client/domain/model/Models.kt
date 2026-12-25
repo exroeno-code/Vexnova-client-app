@@ -7,7 +7,13 @@ enum class ProjectStatus(val label: String) {
     Completed("Completed")
 }
 
-enum class MilestoneState { Completed, Active, Upcoming }
+enum class MilestoneState(val label: String) {
+    Completed("Completed"),
+    Active("In Progress"),
+    Upcoming("Upcoming"),
+    AwaitingApproval("Awaiting Approval"),
+    ChangesRequested("Changes Requested")
+}
 
 enum class ServiceDivisionId {
     SOFTWARE_ENGINEERING,
@@ -36,7 +42,27 @@ enum class TicketStatus(val label: String) {
     Resolved("Resolved")
 }
 
-enum class NotificationCategory { Project, Request, Support, Account }
+enum class NotificationCategory { Project, Request, Support, Billing, Team, Account }
+
+enum class TeamRole(val label: String) {
+    Owner("Owner"),
+    Member("Member"),
+    Viewer("Viewer")
+}
+
+enum class QuoteStatus(val label: String) {
+    Pending("Pending"),
+    Accepted("Accepted"),
+    Declined("Declined")
+}
+
+enum class InvoiceStatus(val label: String) {
+    Unpaid("Unpaid"),
+    Paid("Paid"),
+    Overdue("Overdue")
+}
+
+enum class AttachmentScope { Project, Request, Ticket }
 
 /**
  * Mirrors the exact existing VEXNOVA LABS Supabase `public.profiles` table:
@@ -51,13 +77,26 @@ data class CustomerProfile(
     val avatarUrl: String? = null
 )
 
+data class AlertChannelSetting(
+    val push: Boolean = true,
+    val email: Boolean = true
+)
+
 /**
  * Stored locally on device (DataStore/SharedPreferences) in Milestone 1.
  * Never written to `public.profiles`.
  */
 data class LocalClientPreferences(
-    val notificationsEnabled: Boolean = true,
-    val emailDigestsEnabled: Boolean = true
+    val statusChanges: AlertChannelSetting = AlertChannelSetting(push = true, email = true),
+    val replies: AlertChannelSetting = AlertChannelSetting(push = true, email = true),
+    val quotesAndInvoices: AlertChannelSetting = AlertChannelSetting(push = true, email = true),
+    val milestones: AlertChannelSetting = AlertChannelSetting(push = true, email = false)
+)
+
+data class ServiceRating(
+    val stars: Int,
+    val comment: String = "",
+    val submittedAt: String = "Just now"
 )
 
 data class ProjectMilestone(
@@ -65,7 +104,10 @@ data class ProjectMilestone(
     val title: String,
     val targetDate: String,
     val state: MilestoneState,
-    val summary: String
+    val summary: String,
+    val changeRequestNote: String? = null,
+    val approvedAt: String? = null,
+    val rating: ServiceRating? = null
 )
 
 data class ProjectUpdate(
@@ -77,11 +119,13 @@ data class ProjectUpdate(
 
 data class DocumentReference(
     val id: String,
-    val projectId: String,
+    val scopeType: AttachmentScope = AttachmentScope.Project,
+    val scopeId: String,
     val fileName: String,
     val category: String,
     val sizeLabel: String,
-    val uploadedAt: String
+    val uploadedAt: String,
+    val uploadedBy: String = "VEXNOVA LABS"
 )
 
 data class Project(
@@ -126,7 +170,8 @@ data class ServiceRequest(
     val timeline: String,
     val status: RequestStatus,
     val createdAt: String,
-    val updatedAt: String
+    val updatedAt: String,
+    val attachments: List<DocumentReference> = emptyList()
 )
 
 data class SupportMessage(
@@ -146,7 +191,70 @@ data class SupportTicket(
     val priority: TicketPriority,
     val status: TicketStatus,
     val updatedAt: String,
-    val messages: List<SupportMessage>
+    val messages: List<SupportMessage>,
+    val attachments: List<DocumentReference> = emptyList(),
+    val rating: ServiceRating? = null
+)
+
+data class TeamMember(
+    val id: String,
+    val name: String,
+    val email: String,
+    val role: TeamRole,
+    val status: String,
+    val addedAt: String,
+    val projectAccess: String
+)
+
+data class QuoteLineItem(
+    val id: String,
+    val label: String,
+    val amountKes: Long
+)
+
+data class ClientQuote(
+    val id: String,
+    val referenceCode: String,
+    val title: String,
+    val projectId: String? = null,
+    val projectTitle: String? = null,
+    val validUntil: String,
+    val summary: String,
+    val status: QuoteStatus,
+    val items: List<QuoteLineItem>,
+    val totalKes: Long,
+    val issuedAt: String,
+    val decisionNote: String? = null,
+    val decidedAt: String? = null
+)
+
+data class ClientInvoice(
+    val id: String,
+    val referenceCode: String,
+    val title: String,
+    val projectId: String? = null,
+    val projectTitle: String? = null,
+    val dueDate: String,
+    val issuedAt: String,
+    val amountKes: Long,
+    val status: InvoiceStatus,
+    val paidAt: String? = null,
+    val mpesaReceiptCode: String? = null,
+    val mpesaPhone: String? = null,
+    val items: List<QuoteLineItem>
+)
+
+data class LeadMeeting(
+    val id: String,
+    val projectId: String? = null,
+    val projectCode: String? = null,
+    val projectTitle: String,
+    val leadName: String,
+    val dateLabel: String,
+    val timeSlot: String,
+    val topic: String,
+    val status: String,
+    val createdAt: String
 )
 
 data class AppNotification(
@@ -163,12 +271,14 @@ data class NewServiceRequestInput(
     val projectTitle: String,
     val description: String,
     val requirements: List<String>,
-    val timeline: String
+    val timeline: String,
+    val attachments: List<DocumentReference> = emptyList()
 )
 
 data class NewSupportTicketInput(
     val subject: String,
     val projectId: String? = null,
     val priority: TicketPriority,
-    val message: String
+    val message: String,
+    val attachments: List<DocumentReference> = emptyList()
 )

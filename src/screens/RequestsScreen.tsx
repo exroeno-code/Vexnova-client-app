@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import type {
   DataViewState,
+  DocumentReference,
   NewServiceRequestInput,
   ServiceDivision,
   ServiceDivisionId,
@@ -20,28 +21,35 @@ import {
   SampleDataBanner,
   SkeletonCardList,
 } from '../components/VexnovaUI';
+import { AttachmentPanel, WhatsAppRefButton } from '../components/FeatureWidgets';
 
 type RequestTab = 'history' | 'new';
 
 interface RequestsScreenProps {
   requests: ServiceRequest[];
   divisions: ServiceDivision[];
+  uploadedBy: string;
   viewState: DataViewState;
   initialMode?: RequestTab;
   preselectedDivisionId?: ServiceDivisionId;
   onRetry: () => void;
   onSubmitRequest: (input: NewServiceRequestInput) => Promise<ServiceRequest>;
+  onUploadRequestFile: (requestId: string, doc: DocumentReference) => void;
+  onRemoveRequestFile: (requestId: string, docId: string) => void;
   onConsumePreselect: () => void;
 }
 
 export function RequestsScreen({
   requests,
   divisions,
+  uploadedBy,
   viewState,
   initialMode = 'history',
   preselectedDivisionId,
   onRetry,
   onSubmitRequest,
+  onUploadRequestFile,
+  onRemoveRequestFile,
   onConsumePreselect,
 }: RequestsScreenProps) {
   const [tab, setTab] = useState<RequestTab>(initialMode);
@@ -53,6 +61,7 @@ export function RequestsScreen({
   const [timeline, setTimeline] = useState('Q1–Q2 2027');
   const [reqInput, setReqInput] = useState('');
   const [requirements, setRequirements] = useState<string[]>([]);
+  const [draftFiles, setDraftFiles] = useState<DocumentReference[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [createdRef, setCreatedRef] = useState<string | null>(null);
@@ -75,10 +84,6 @@ export function RequestsScreen({
     setReqInput('');
   };
 
-  const handleRemoveRequirement = (value: string) => {
-    setRequirements((prev) => prev.filter((item) => item !== value));
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!projectTitle.trim()) {
@@ -99,11 +104,13 @@ export function RequestsScreen({
         description: description.trim(),
         requirements,
         timeline: timeline.trim() || 'Flexible',
+        attachments: draftFiles,
       });
       setCreatedRef(created.referenceCode);
       setProjectTitle('');
       setDescription('');
       setRequirements([]);
+      setDraftFiles([]);
       setReqInput('');
     } catch {
       setFormError('Unable to submit your request right now. Please try again.');
@@ -115,19 +122,18 @@ export function RequestsScreen({
   return (
     <div className="px-5 pt-5 pb-6 space-y-5 animate-vex-fade">
       <div>
-        <h1 className="font-display text-[24px] font-semibold text-[#F3F4F8] tracking-[-0.02em]">
+        <h1 className="font-display text-[24px] font-semibold text-[#FAFAFA] tracking-[-0.02em]">
           Requests
         </h1>
-        <p className="text-xs text-[#848B9F] mt-1">
-          Submit new engagements and monitor scoping progress.
+        <p className="text-xs text-[#A1A1AA] mt-1">
+          Submit new engagements, attach briefs, and track scoping.
         </p>
       </div>
 
       <SampleDataBanner compact />
 
-      {/* Segmented Switch */}
       <div
-        className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#151821] border border-white/[0.06]"
+        className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#17171A] border border-[#27272A]"
         role="tablist"
         aria-label="Service requests view"
       >
@@ -141,8 +147,8 @@ export function RequestsScreen({
           }}
           className={`min-h-[40px] rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
             tab === 'history'
-              ? 'bg-[#7C6AE6] text-white'
-              : 'text-[#9AA0B2] hover:text-[#F3F4F8]'
+              ? 'bg-[#7C3AED] text-white'
+              : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
           }`}
         >
           Request history
@@ -157,8 +163,8 @@ export function RequestsScreen({
           }}
           className={`min-h-[40px] rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
             tab === 'new'
-              ? 'bg-[#7C6AE6] text-white'
-              : 'text-[#9AA0B2] hover:text-[#F3F4F8]'
+              ? 'bg-[#7C3AED] text-white'
+              : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
           }`}
         >
           New request
@@ -189,29 +195,47 @@ export function RequestsScreen({
               {requests.map((req) => (
                 <article
                   key={req.id}
-                  className="rounded-2xl bg-[#151821] border border-white/[0.08] p-4 space-y-2.5"
+                  className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-3"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] text-[#848B9F] tabular-nums">
+                    <span className="font-mono text-[11px] text-[#A1A1AA] tabular-nums">
                       {req.referenceCode} · {req.createdAt}
                     </span>
                     <RequestStatusLabel status={req.status} />
                   </div>
-                  <h2 className="font-display text-[15px] font-semibold text-[#F3F4F8] leading-snug">
+                  <h2 className="font-display text-[15px] font-semibold text-[#FAFAFA] leading-snug">
                     {req.projectTitle}
                   </h2>
-                  <p className="text-[11px] text-[#9E8FF5]">{req.divisionName}</p>
-                  <p className="text-xs leading-relaxed text-[#9AA0B2]">
+                  <p className="text-[11px] text-[#A78BFA]">{req.divisionName}</p>
+                  <p className="text-xs leading-relaxed text-[#A1A1AA]">
                     {req.description}
                   </p>
                   {req.requirements.length > 0 && (
-                    <p className="text-[11px] text-[#848B9F] pt-1 border-t border-white/[0.06]">
+                    <p className="text-[11px] text-[#A1A1AA] pt-1 border-t border-[#27272A]">
                       Requirements: {req.requirements.join(' · ')}
                     </p>
                   )}
-                  <p className="text-[11px] text-[#848B9F] tabular-nums">
-                    Target timeline: {req.timeline}
-                  </p>
+
+                  <AttachmentPanel
+                    title="Attachments"
+                    scopeType="request"
+                    scopeId={req.id}
+                    uploadedBy={uploadedBy}
+                    files={req.attachments}
+                    onUpload={(doc) => onUploadRequestFile(req.id, doc)}
+                    onRemove={(docId) => onRemoveRequestFile(req.id, docId)}
+                  />
+
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <span className="text-[11px] text-[#A1A1AA] tabular-nums">
+                      Timeline: {req.timeline}
+                    </span>
+                    <WhatsAppRefButton
+                      referenceCode={req.referenceCode}
+                      title={req.projectTitle}
+                      label="WhatsApp"
+                    />
+                  </div>
                 </article>
               ))}
             </div>
@@ -220,19 +244,19 @@ export function RequestsScreen({
       )}
 
       {tab === 'new' && createdRef && (
-        <div className="rounded-2xl bg-[#151821] border border-[#34D399]/25 p-6 text-center space-y-3 animate-vex-fade">
-          <div className="w-11 h-11 rounded-full bg-[#34D399]/12 flex items-center justify-center text-[#34D399] mx-auto">
+        <div className="rounded-2xl bg-[#17171A] border border-[#10B981]/25 p-6 text-center space-y-3 animate-vex-fade">
+          <div className="w-11 h-11 rounded-full bg-[#10B981]/12 flex items-center justify-center text-[#10B981] mx-auto">
             <CheckCircle2 className="w-5 h-5" />
           </div>
-          <h2 className="font-display text-[18px] font-semibold text-[#F3F4F8]">
+          <h2 className="font-display text-[18px] font-semibold text-[#FAFAFA]">
             Request recorded
           </h2>
-          <p className="text-xs leading-relaxed text-[#9AA0B2]">
+          <p className="text-xs leading-relaxed text-[#A1A1AA]">
             Reference{' '}
-            <span className="font-mono text-[#F3F4F8] tabular-nums">
+            <span className="font-mono text-[#FAFAFA] tabular-nums">
               {createdRef}
             </span>{' '}
-            has been added to your local preview history. In production, this will notify your VEXNOVA LABS account lead via Supabase.
+            has been added to your preview history.
           </p>
           <div className="pt-2 flex flex-col gap-2">
             <button
@@ -241,17 +265,16 @@ export function RequestsScreen({
                 setTab('history');
                 setCreatedRef(null);
               }}
-              className="w-full min-h-[44px] rounded-xl bg-[#7C6AE6] text-white text-sm font-medium hover:bg-[#6D5BD6] cursor-pointer"
+              className="w-full min-h-[44px] rounded-xl bg-[#7C3AED] text-white text-sm font-medium hover:bg-[#6D28D9] cursor-pointer"
             >
               View request history
             </button>
-            <button
-              type="button"
-              onClick={() => setCreatedRef(null)}
-              className="w-full min-h-[44px] rounded-xl bg-white/[0.06] text-[#F3F4F8] text-sm font-medium hover:bg-white/[0.1] cursor-pointer"
-            >
-              Submit another
-            </button>
+            <WhatsAppRefButton
+              referenceCode={createdRef}
+              topic="I just submitted this request in VEXNOVA CLIENT."
+              label="Share reference on WhatsApp"
+              fullWidth
+            />
           </div>
         </div>
       )}
@@ -261,7 +284,7 @@ export function RequestsScreen({
           <div>
             <label
               htmlFor="req-division"
-              className="block text-xs font-medium text-[#B4B9C9] mb-1.5"
+              className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
             >
               VEXNOVA division
             </label>
@@ -269,10 +292,10 @@ export function RequestsScreen({
               id="req-division"
               value={divisionId}
               onChange={(e) => setDivisionId(e.target.value as ServiceDivisionId)}
-              className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#151821] border border-white/[0.12] text-[#F3F4F8] text-[13px] focus:outline-none focus:border-[#7C6AE6]"
+              className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] text-[13px] focus:outline-none focus:border-[#7C3AED]"
             >
               {divisions.map((div) => (
-                <option key={div.id} value={div.id} className="bg-[#151821]">
+                <option key={div.id} value={div.id} className="bg-[#17171A]">
                   {div.indexNumber}. {div.title}
                 </option>
               ))}
@@ -282,7 +305,7 @@ export function RequestsScreen({
           <div>
             <label
               htmlFor="req-title"
-              className="block text-xs font-medium text-[#B4B9C9] mb-1.5"
+              className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
             >
               Project title
             </label>
@@ -295,14 +318,14 @@ export function RequestsScreen({
                 if (formError) setFormError(null);
               }}
               placeholder="e.g., Partner API security review"
-              className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#151821] border border-white/[0.12] text-[#F3F4F8] placeholder-[#6B7280] text-[13px] focus:outline-none focus:border-[#7C6AE6]"
+              className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] placeholder-[#71717A] text-[13px] focus:outline-none focus:border-[#7C3AED]"
             />
           </div>
 
           <div>
             <label
               htmlFor="req-desc"
-              className="block text-xs font-medium text-[#B4B9C9] mb-1.5"
+              className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
             >
               Project description
             </label>
@@ -315,14 +338,14 @@ export function RequestsScreen({
                 if (formError) setFormError(null);
               }}
               placeholder="Outline the business objective, scope, and current systems involved."
-              className="w-full px-3.5 py-3 rounded-xl bg-[#151821] border border-white/[0.12] text-[#F3F4F8] placeholder-[#6B7280] text-[13px] leading-relaxed focus:outline-none focus:border-[#7C6AE6] resize-none"
+              className="w-full px-3.5 py-3 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] placeholder-[#71717A] text-[13px] leading-relaxed focus:outline-none focus:border-[#7C3AED] resize-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="req-items"
-              className="block text-xs font-medium text-[#B4B9C9] mb-1.5"
+              className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
             >
               Key requirements
             </label>
@@ -339,13 +362,13 @@ export function RequestsScreen({
                   }
                 }}
                 placeholder="Add requirement and tap +"
-                className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#151821] border border-white/[0.12] text-[#F3F4F8] placeholder-[#6B7280] text-[13px] focus:outline-none focus:border-[#7C6AE6]"
+                className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] placeholder-[#71717A] text-[13px] focus:outline-none focus:border-[#7C3AED]"
               />
               <button
                 type="button"
                 onClick={handleAddRequirement}
                 aria-label="Add requirement"
-                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#1C202B] border border-white/[0.12] text-[#F3F4F8] flex items-center justify-center hover:bg-[#252A38] cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#1F1F23] border border-[#27272A] text-[#FAFAFA] flex items-center justify-center hover:bg-[#27272A] cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -356,21 +379,35 @@ export function RequestsScreen({
                   <button
                     key={item}
                     type="button"
-                    onClick={() => handleRemoveRequirement(item)}
-                    className="min-h-[32px] px-2.5 rounded-lg bg-[#1C202B] border border-white/[0.1] text-xs text-[#D1D5E2] inline-flex items-center gap-1.5 hover:border-[#F87171]/40 cursor-pointer"
+                    onClick={() =>
+                      setRequirements((prev) => prev.filter((r) => r !== item))
+                    }
+                    className="min-h-[32px] px-2.5 rounded-lg bg-[#1F1F23] border border-[#27272A] text-xs text-[#D4D4D8] inline-flex items-center gap-1.5 hover:border-[#F87171]/40 cursor-pointer"
                   >
                     <span>{item}</span>
-                    <X className="w-3 h-3 text-[#848B9F]" />
+                    <X className="w-3 h-3 text-[#A1A1AA]" />
                   </button>
                 ))}
               </div>
             )}
           </div>
 
+          <AttachmentPanel
+            title="Attach brief or specs"
+            scopeType="request"
+            scopeId="draft"
+            uploadedBy={uploadedBy}
+            files={draftFiles}
+            onUpload={(doc) => setDraftFiles((prev) => [...prev, doc])}
+            onRemove={(docId) =>
+              setDraftFiles((prev) => prev.filter((d) => d.id !== docId))
+            }
+          />
+
           <div>
             <label
               htmlFor="req-timeline"
-              className="block text-xs font-medium text-[#B4B9C9] mb-1.5"
+              className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
             >
               Preferred timeline
             </label>
@@ -380,7 +417,7 @@ export function RequestsScreen({
               value={timeline}
               onChange={(e) => setTimeline(e.target.value)}
               placeholder="e.g., Q1 2027"
-              className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#151821] border border-white/[0.12] text-[#F3F4F8] placeholder-[#6B7280] text-[13px] focus:outline-none focus:border-[#7C6AE6]"
+              className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] placeholder-[#71717A] text-[13px] focus:outline-none focus:border-[#7C3AED]"
             />
           </div>
 
@@ -397,7 +434,7 @@ export function RequestsScreen({
           <button
             type="submit"
             disabled={submitting}
-            className="w-full min-h-[48px] px-5 rounded-xl bg-[#7C6AE6] text-white text-sm font-medium flex items-center justify-center gap-2 hover:bg-[#6D5BD6] active:scale-[0.99] transition-all disabled:opacity-70 cursor-pointer whitespace-nowrap"
+            className="w-full min-h-[48px] px-5 rounded-xl bg-[#7C3AED] text-white text-sm font-medium flex items-center justify-center gap-2 hover:bg-[#6D28D9] active:scale-[0.99] transition-all disabled:opacity-70 cursor-pointer whitespace-nowrap"
           >
             {submitting ? (
               <>

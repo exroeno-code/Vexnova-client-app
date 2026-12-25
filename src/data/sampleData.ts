@@ -1,19 +1,23 @@
 /**
  * Verified public brand metadata, official five divisions, VEX product suite,
- * and clearly labeled illustrative customer records for Milestone 1.
+ * and clearly labeled illustrative customer records for Milestone 1.5.
  *
  * Brand & division source: https://github.com/exroeno-code/Vexnova-home
- * Customer project/request/ticket rows below are illustrative sample data only.
+ * Customer records below (projects, quotes, invoices, team, meetings, tickets) are sample preview data only.
  */
 
 import type {
   AppNotification,
+  ClientInvoice,
+  ClientQuote,
   CustomerProfile,
+  LeadMeeting,
   LocalClientPreferences,
   Project,
   ServiceDivision,
   ServiceRequest,
   SupportTicket,
+  TeamMember,
 } from '../domain/models';
 
 export const VEXNOVA_ASSETS = {
@@ -37,6 +41,7 @@ export const VEXNOVA_BRAND = {
   whatsappDisplay: '+254 798 303 978',
   whatsappHref:
     "https://wa.me/254798303978?text=Hello%20VEXNOVA%20LABS%2C%20I%27d%20like%20to%20enquire%20about%20a%20service.",
+  bookingExternalUrl: 'https://vexnovalabs.vercel.app/work-with-us',
   currentFocusTitle: 'AI Workflow Audit & Sprint',
   currentFocusSummary:
     'A human-led engagement to understand repetitive work, identify where automation or AI is appropriate, and plan a practical next step.',
@@ -51,8 +56,10 @@ export const SAMPLE_PROFILE: CustomerProfile = {
 };
 
 export const INITIAL_LOCAL_PREFERENCES: LocalClientPreferences = {
-  notificationsEnabled: true,
-  emailDigestsEnabled: true,
+  statusChanges: { push: true, email: true },
+  replies: { push: true, email: true },
+  quotesAndInvoices: { push: true, email: true },
+  milestones: { push: true, email: false },
 };
 
 /** Official five divisions & products mirrored from Vexnova-home/src/data/solutionPortfolio.ts */
@@ -143,8 +150,7 @@ export const SERVICE_DIVISIONS: ServiceDivision[] = [
     indexNumber: '04',
     title: 'Research & Innovation',
     shortTitle: 'Research & R&D',
-    tagline:
-      'Compact language models, prototypes, and edge benchmarks.',
+    tagline: 'Compact language models, prototypes, and edge benchmarks.',
     description:
       'We experiment with compact language models, technical prototypes, and benchmarks for edge and low-bandwidth environments.',
     capabilities: [
@@ -190,6 +196,125 @@ export const SERVICE_DIVISIONS: ServiceDivision[] = [
   },
 ];
 
+export const SAMPLE_TEAM: TeamMember[] = [
+  {
+    id: 'tm-1',
+    name: 'Daniel Mercer',
+    email: 'd.mercer@meridian-holdings.example',
+    role: 'Owner',
+    status: 'Active',
+    addedAt: 'Mar 2025',
+    projectAccess: 'All company projects',
+  },
+  {
+    id: 'tm-2',
+    name: 'Grace Wanjiku',
+    email: 'g.wanjiku@meridian-holdings.example',
+    role: 'Member',
+    status: 'Active',
+    addedAt: 'Nov 2026',
+    projectAccess: 'VX-204, VX-219',
+  },
+  {
+    id: 'tm-3',
+    name: 'Peter Otieno',
+    email: 'p.otieno@meridian-holdings.example',
+    role: 'Viewer',
+    status: 'Pending',
+    addedAt: 'Invited Dec 23',
+    projectAccess: 'VX-204',
+  },
+];
+
+export const SAMPLE_QUOTES: ClientQuote[] = [
+  {
+    id: 'qt-001',
+    referenceCode: 'QT-310',
+    title: 'Web Application Security Review & RLS Audit',
+    projectId: 'proj-zero-trust',
+    projectTitle: 'Security Hygiene & SSL Hardening',
+    validUntil: 'Jan 15, 2027',
+    issuedAt: 'Dec 21, 2026',
+    summary:
+      'OWASP API review, Supabase Row Level Security policy verification, and remediation retest window.',
+    status: 'Pending',
+    items: [
+      { id: 'qi-1', label: 'API & authentication penetration test', amountKes: 95000 },
+      { id: 'qi-2', label: 'Supabase RLS & column grant audit', amountKes: 45000 },
+      { id: 'qi-3', label: 'Executive report & remediation retest', amountKes: 25000 },
+    ],
+    totalKes: 165000,
+  },
+  {
+    id: 'qt-002',
+    referenceCode: 'QT-304',
+    title: 'AI Workflow Audit & Sprint (Phase 1)',
+    projectId: 'proj-claims-automation',
+    projectTitle: 'AI Workflow Audit & Intake Triage',
+    validUntil: 'Nov 30, 2026',
+    issuedAt: 'Oct 28, 2026',
+    summary:
+      'Workflow discovery workshop, WhatsApp/email triage automation blueprint, and human-in-the-loop prototype.',
+    status: 'Accepted',
+    decidedAt: 'Nov 02, 2026',
+    items: [
+      { id: 'qi-4', label: 'Discovery audit & bottleneck map', amountKes: 40000 },
+      { id: 'qi-5', label: 'VEX Desk triage prototype sprint', amountKes: 85000 },
+    ],
+    totalKes: 125000,
+  },
+];
+
+export const SAMPLE_INVOICES: ClientInvoice[] = [
+  {
+    id: 'inv-001',
+    referenceCode: 'INV-2026-084',
+    title: 'Regional Supply Chain Portal — Milestone 3',
+    projectId: 'proj-meridian-core',
+    projectTitle: 'Regional Supply Chain Portal',
+    dueDate: 'Jan 05, 2027',
+    issuedAt: 'Dec 20, 2026',
+    amountKes: 145000,
+    status: 'Unpaid',
+    items: [
+      { id: 'ii-1', label: 'Partner portal & dispatch API build', amountKes: 115000 },
+      { id: 'ii-2', label: 'Pilot site staging & verification', amountKes: 30000 },
+    ],
+  },
+  {
+    id: 'inv-002',
+    referenceCode: 'INV-2026-071',
+    title: 'AI Workflow Audit & Sprint — Deposit',
+    projectId: 'proj-claims-automation',
+    projectTitle: 'AI Workflow Audit & Intake Triage',
+    dueDate: 'Nov 12, 2026',
+    issuedAt: 'Nov 03, 2026',
+    amountKes: 62500,
+    status: 'Paid',
+    paidAt: 'Nov 05, 2026 · 14:22',
+    mpesaReceiptCode: 'UAK4M82P9T',
+    mpesaPhone: '254712345678',
+    items: [
+      { id: 'ii-3', label: 'Phase 1 sprint kickoff (50% deposit)', amountKes: 62500 },
+    ],
+  },
+];
+
+export const SAMPLE_MEETINGS: LeadMeeting[] = [
+  {
+    id: 'mtg-001',
+    projectId: 'proj-meridian-core',
+    projectCode: 'VX-204',
+    projectTitle: 'Regional Supply Chain Portal',
+    leadName: 'Enosh Yeswa',
+    dateLabel: 'Tue, Dec 29',
+    timeSlot: '10:30 EAT',
+    topic: 'Review pilot warehouse readiness & sign-off timeline',
+    status: 'Confirmed',
+    createdAt: 'Dec 24, 2026',
+  },
+];
+
 export const SAMPLE_PROJECTS: Project[] = [
   {
     id: 'proj-meridian-core',
@@ -212,13 +337,14 @@ export const SAMPLE_PROJECTS: Project[] = [
         targetDate: 'Oct 18, 2026',
         state: 'completed',
         summary: 'Finalized REST/GraphQL specifications, data ownership boundaries, and failover design.',
+        approvedAt: 'Oct 19, 2026',
       },
       {
         id: 'm2',
         title: 'Core fulfillment service & ledger sync',
         targetDate: 'Nov 29, 2026',
-        state: 'completed',
-        summary: 'Deployed inventory sync across staging facilities with automated verification.',
+        state: 'awaiting_approval',
+        summary: 'Deployed inventory sync across staging facilities—ready for your sign-off or change notes.',
       },
       {
         id: 'm3',
@@ -252,19 +378,23 @@ export const SAMPLE_PROJECTS: Project[] = [
     documents: [
       {
         id: 'doc-1',
-        projectId: 'proj-meridian-core',
+        scopeType: 'project',
+        scopeId: 'proj-meridian-core',
         fileName: 'VEX_Sync_Target_Architecture_v2.pdf',
         category: 'Architecture',
         sizeLabel: '4.2 MB',
         uploadedAt: 'Dec 12, 2026',
+        uploadedBy: 'VEXNOVA Delivery Team',
       },
       {
         id: 'doc-2',
-        projectId: 'proj-meridian-core',
+        scopeType: 'project',
+        scopeId: 'proj-meridian-core',
         fileName: 'Phase_3_Pilot_Checklist.pdf',
         category: 'Specification',
         sizeLabel: '1.1 MB',
         uploadedAt: 'Dec 21, 2026',
+        uploadedBy: 'VEXNOVA Delivery Team',
       },
     ],
   },
@@ -278,7 +408,7 @@ export const SAMPLE_PROJECTS: Project[] = [
       'Human-controlled VEX Desk intake automation routing WhatsApp and email enquiries with structured triage summaries.',
     status: 'In Review',
     progressPercent: 84,
-    leadContact: 'VEXNOVA AI Team',
+    leadContact: 'Enosh Yeswa',
     targetWindow: 'Jan 2027',
     updatedLabel: 'Updated yesterday',
     milestones: [
@@ -288,13 +418,14 @@ export const SAMPLE_PROJECTS: Project[] = [
         targetDate: 'Nov 04, 2026',
         state: 'completed',
         summary: 'Documented repetitive triage steps across email and WhatsApp channels.',
+        approvedAt: 'Nov 06, 2026',
       },
       {
         id: 'm22',
         title: 'Private knowledge retrieval setup',
         targetDate: 'Dec 09, 2026',
-        state: 'completed',
-        summary: 'Validated internal policy lookup with human approval before replies.',
+        state: 'awaiting_approval',
+        summary: 'Validated internal policy lookup with human approval before replies—ready for your sign-off.',
       },
       {
         id: 'm23',
@@ -315,11 +446,13 @@ export const SAMPLE_PROJECTS: Project[] = [
     documents: [
       {
         id: 'doc-3',
-        projectId: 'proj-claims-automation',
+        scopeType: 'project',
+        scopeId: 'proj-claims-automation',
         fileName: 'Workflow_Audit_Summary_Dec2026.pdf',
         category: 'Report',
         sizeLabel: '2.8 MB',
         uploadedAt: 'Dec 24, 2026',
+        uploadedBy: 'VEXNOVA AI Team',
       },
     ],
   },
@@ -363,11 +496,13 @@ export const SAMPLE_PROJECTS: Project[] = [
     documents: [
       {
         id: 'doc-4',
-        projectId: 'proj-zero-trust',
+        scopeType: 'project',
+        scopeId: 'proj-zero-trust',
         fileName: 'Security_Baseline_Findings.pdf',
         category: 'Report',
         sizeLabel: '3.4 MB',
         uploadedAt: 'Dec 05, 2026',
+        uploadedBy: 'VEXNOVA Security Team',
       },
     ],
   },
@@ -411,11 +546,13 @@ export const SAMPLE_PROJECTS: Project[] = [
     documents: [
       {
         id: 'doc-5',
-        projectId: 'proj-data-roadmap',
+        scopeType: 'project',
+        scopeId: 'proj-data-roadmap',
         fileName: 'Digital_Operations_Roadmap.pdf',
         category: 'Contract',
         sizeLabel: '6.1 MB',
         uploadedAt: 'Nov 18, 2026',
+        uploadedBy: 'VEXNOVA Advisory',
       },
     ],
   },
@@ -430,14 +567,23 @@ export const SAMPLE_REQUESTS: ServiceRequest[] = [
     projectTitle: 'Low-Bandwidth Edge Inference Benchmark',
     description:
       'Feasibility sprint comparing quantized compact models (informed by VXLM Tiny R&D) for offline field workflows.',
-    requirements: [
-      'Low-bandwidth deployment profile',
-      'Benchmark accuracy vs. memory report',
-    ],
+    requirements: ['Low-bandwidth deployment profile', 'Benchmark accuracy vs. memory report'],
     timeline: '6–8 weeks',
     status: 'Under Review',
     createdAt: 'Dec 18, 2026',
     updatedAt: 'Dec 23, 2026',
+    attachments: [
+      {
+        id: 'rdoc-1',
+        scopeType: 'request',
+        scopeId: 'req-001',
+        fileName: 'Field_Device_Specs.pdf',
+        category: 'Attachment',
+        sizeLabel: '840 KB',
+        uploadedAt: 'Dec 18, 2026',
+        uploadedBy: 'Daniel Mercer',
+      },
+    ],
   },
   {
     id: 'req-002',
@@ -447,14 +593,12 @@ export const SAMPLE_REQUESTS: ServiceRequest[] = [
     projectTitle: 'Web Application Security Review',
     description:
       'Assessment covering the updated customer portal authentication flows, Supabase RLS rules, and API surface.',
-    requirements: [
-      'OWASP API Top 10 coverage',
-      'RLS policy & grant verification',
-    ],
+    requirements: ['OWASP API Top 10 coverage', 'RLS policy & grant verification'],
     timeline: 'February 2027',
     status: 'Scoped',
     createdAt: 'Dec 09, 2026',
     updatedAt: 'Dec 20, 2026',
+    attachments: [],
   },
   {
     id: 'req-003',
@@ -469,6 +613,7 @@ export const SAMPLE_REQUESTS: ServiceRequest[] = [
     status: 'Scheduled',
     createdAt: 'Nov 28, 2026',
     updatedAt: 'Dec 15, 2026',
+    attachments: [],
   },
 ];
 
@@ -498,6 +643,18 @@ export const SAMPLE_TICKETS: SupportTicket[] = [
         sentAt: 'Today, 09:42',
       },
     ],
+    attachments: [
+      {
+        id: 'tdoc-1',
+        scopeType: 'ticket',
+        scopeId: 'tkt-001',
+        fileName: 'RLS_Policy_Check.txt',
+        category: 'Attachment',
+        sizeLabel: '12 KB',
+        uploadedAt: 'Yesterday',
+        uploadedBy: 'Daniel Mercer',
+      },
+    ],
   },
   {
     id: 'tkt-002',
@@ -517,6 +674,7 @@ export const SAMPLE_TICKETS: SupportTicket[] = [
         sentAt: 'Dec 23, 14:20',
       },
     ],
+    attachments: [],
   },
   {
     id: 'tkt-003',
@@ -543,15 +701,25 @@ export const SAMPLE_TICKETS: SupportTicket[] = [
         sentAt: 'Nov 21, 11:05',
       },
     ],
+    attachments: [],
   },
 ];
 
 export const SAMPLE_NOTIFICATIONS: AppNotification[] = [
   {
+    id: 'notif-q1',
+    category: 'Billing',
+    title: 'Quote QT-310 awaiting review',
+    body: 'Security Review & RLS Audit (KES 165,000) is ready to accept or decline.',
+    timestamp: '1h ago',
+    isRead: false,
+    targetRoute: { type: 'billing', section: 'quotes' },
+  },
+  {
     id: 'notif-1',
     category: 'Project',
-    title: 'Pilot reconciliation milestone updated',
-    body: 'Regional Supply Chain Portal (VX-204) completed batch reconciliation ahead of schedule.',
+    title: 'Milestone ready for approval',
+    body: 'Core fulfillment service & ledger sync (VX-204) is awaiting your sign-off.',
     timestamp: '2h ago',
     isRead: false,
     targetRoute: { type: 'project', projectId: 'proj-meridian-core' },
@@ -566,30 +734,12 @@ export const SAMPLE_NOTIFICATIONS: AppNotification[] = [
     targetRoute: { type: 'ticket', ticketId: 'tkt-001' },
   },
   {
-    id: 'notif-3',
-    category: 'Request',
-    title: 'SR-1041 moved to Scoped',
-    body: 'Scope statement ready for Web Application Security Review.',
-    timestamp: '2d ago',
-    isRead: true,
-    targetRoute: { type: 'request', requestId: 'req-002' },
-  },
-  {
-    id: 'notif-4',
-    category: 'Project',
-    title: 'UAT summary report published',
-    body: 'AI Workflow Audit & Intake Triage (VX-219) is awaiting review.',
+    id: 'notif-inv',
+    category: 'Billing',
+    title: 'Invoice INV-2026-084 due Jan 5',
+    body: 'KES 145,000 payable via M-Pesa STK Push.',
     timestamp: '1d ago',
     isRead: true,
-    targetRoute: { type: 'project', projectId: 'proj-claims-automation' },
-  },
-  {
-    id: 'notif-5',
-    category: 'Account',
-    title: 'Aligned with GitHub repositories',
-    body: 'Official divisions, VEX product suite, and public.profiles contract match exroeno-code/Vexnova-home.',
-    timestamp: 'Just now',
-    isRead: true,
-    targetRoute: { type: 'account' },
+    targetRoute: { type: 'billing', section: 'invoices' },
   },
 ];
