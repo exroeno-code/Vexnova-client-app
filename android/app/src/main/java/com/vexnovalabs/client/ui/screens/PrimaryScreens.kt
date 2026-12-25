@@ -1,6 +1,7 @@
 package com.vexnovalabs.client.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,8 +13,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.vexnovalabs.client.R
 import com.vexnovalabs.client.domain.model.*
 import com.vexnovalabs.client.ui.theme.*
 import com.vexnovalabs.client.ui.viewmodel.ClientUiSnapshot
@@ -31,7 +36,20 @@ fun WelcomeAuthScreen(
             .padding(24.dp),
         verticalArrangement = Arrangement.Bottom
     ) {
-        Text("VEXNOVA LABS", style = MaterialTheme.typography.labelMedium, color = BrandVioletSoft)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_vexnova_logo),
+                contentDescription = "VEXNOVA LABS logo",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(8.dp))
+            )
+            Text("VEXNOVA LABS", style = MaterialTheme.typography.labelMedium, color = BrandVioletSoft)
+        }
         Spacer(Modifier.height(12.dp))
         Text(
             "Your business.\nYour projects.\nOne place.",

@@ -19,43 +19,13 @@ import type {
 
 export function VexnovaLogoMark({ size = 28 }: { size?: number }) {
   return (
-    <svg
+    <img
+      src="/assets/aistudio/vexnova-oauth-logo-120_cb67dea2.png"
+      alt="VEXNOVA LABS logo"
       width={size}
       height={size}
-      viewBox="0 0 36 36"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      <rect
-        x="1"
-        y="1"
-        width="34"
-        height="34"
-        rx="9"
-        fill="#151821"
-        stroke="rgba(255,255,255,0.12)"
-      />
-      <path
-        d="M10.5 11.5L18 25.5L25.5 11.5H21.6L18 18.6L14.4 11.5H10.5Z"
-        fill="#F3F4F8"
-      />
-      <path d="M18 18.6L21.6 11.5H25.5L18 25.5V18.6Z" fill="url(#vxFacet)" />
-      <defs>
-        <linearGradient
-          id="vxFacet"
-          x1="18"
-          y1="11.5"
-          x2="25.5"
-          y2="25.5"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop stopColor="#9E8FF5" />
-          <stop offset="1" stopColor="#3B82F6" />
-        </linearGradient>
-      </defs>
-    </svg>
+      className="shrink-0 rounded-[8px] object-cover border border-white/[0.12] bg-black"
+    />
   );
 }
 
