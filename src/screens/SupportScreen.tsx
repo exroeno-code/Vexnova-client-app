@@ -127,7 +127,7 @@ export function SupportScreen({
         <button
           type="button"
           onClick={onBack}
-          className="min-h-[44px] -ml-2 px-2 flex items-center gap-1.5 text-sm font-medium text-[#D4D4D8] hover:text-white transition-colors cursor-pointer"
+          className="min-h-[44px] -ml-2 px-2 flex items-center gap-1.5 text-sm font-medium text-[#E4E2DC] hover:text-white transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back</span>
@@ -136,7 +136,7 @@ export function SupportScreen({
         <button
           type="button"
           onClick={() => setComposerOpen(true)}
-          className="min-h-[40px] px-3.5 rounded-xl bg-[#7C3AED] text-white text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#6D28D9] cursor-pointer whitespace-nowrap shrink-0"
+          className="min-h-[40px] px-3.5 rounded-xl bg-[#D4AF37] text-[#050505] text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#B8962E] cursor-pointer whitespace-nowrap shrink-0"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>New ticket</span>
@@ -144,10 +144,10 @@ export function SupportScreen({
       </div>
 
       <div>
-        <h1 className="font-display text-[24px] font-semibold text-[#FAFAFA] tracking-[-0.02em]">
+        <h1 className="font-display text-[24px] font-semibold text-[#FFFFFF] tracking-[-0.02em]">
           Support
         </h1>
-        <p className="text-xs text-[#A1A1AA] mt-1">
+        <p className="text-xs text-[#A8A294] mt-1">
           Categorized tickets, file attachments, and resolution feedback.
         </p>
       </div>
@@ -156,7 +156,7 @@ export function SupportScreen({
 
       {/* Status Filter Tabs */}
       <div
-        className="flex items-center gap-1 p-1 rounded-xl bg-[#17171A] border border-[#27272A] overflow-x-auto"
+        className="flex items-center gap-1 p-1 rounded-xl bg-[#141414] border border-[#2B2820] overflow-x-auto"
         role="tablist"
         aria-label="Filter tickets by status"
       >
@@ -171,8 +171,8 @@ export function SupportScreen({
               onClick={() => setStatusFilter(st)}
               className={`min-h-[36px] px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 active
-                  ? 'bg-[#7C3AED] text-white'
-                  : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+                  ? 'bg-[#D4AF37] text-[#050505]'
+                  : 'text-[#A8A294] hover:text-[#FFFFFF]'
               }`}
             >
               {st}
@@ -183,18 +183,18 @@ export function SupportScreen({
 
       {/* Category Filter Row */}
       <div className="flex items-center gap-2">
-        <label htmlFor="sup-cat-filter" className="text-[11px] text-[#A1A1AA] shrink-0">
+        <label htmlFor="sup-cat-filter" className="text-[11px] text-[#A8A294] shrink-0">
           Category
         </label>
         <select
           id="sup-cat-filter"
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value as 'All' | SupportCategory)}
-          className="flex-1 min-h-[38px] px-3 rounded-xl bg-[#17171A] border border-[#27272A] text-xs text-[#FAFAFA] focus:outline-none focus:border-[#7C3AED]"
+          className="flex-1 min-h-[38px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs text-[#FFFFFF] focus:outline-none focus:border-[#D4AF37]"
         >
-          <option value="All" className="bg-[#121214]">All categories</option>
+          <option value="All" className="bg-[#0D0D0D]">All categories</option>
           {SUPPORT_CATEGORIES.map((cat) => (
-            <option key={cat} value={cat} className="bg-[#121214]">
+            <option key={cat} value={cat} className="bg-[#0D0D0D]">
               {cat}
             </option>
           ))}
@@ -228,21 +228,21 @@ export function SupportScreen({
               key={ticket.id}
               type="button"
               onClick={() => onSelectTicket(ticket.id)}
-              className="w-full rounded-2xl bg-[#17171A] border border-[#27272A] p-4 text-left hover:border-white/[0.18] transition-all cursor-pointer space-y-2.5"
+              className="w-full rounded-2xl bg-[#141414] border border-[#2B2820] p-4 text-left hover:border-white/[0.18] transition-all cursor-pointer space-y-2.5"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-mono text-[11px] text-[#A1A1AA] tabular-nums mb-1">
+                  <p className="font-mono text-[11px] text-[#A8A294] tabular-nums mb-1">
                     {ticket.referenceCode} · {ticket.category} · {ticket.updatedAt}
                   </p>
-                  <h2 className="font-display text-[15px] font-semibold text-[#FAFAFA] leading-snug">
+                  <h2 className="font-display text-[15px] font-semibold text-[#FFFFFF] leading-snug">
                     {ticket.subject}
                   </h2>
                 </div>
-                <ChevronRight className="w-4 h-4 text-[#A1A1AA] shrink-0 mt-1" />
+                <ChevronRight className="w-4 h-4 text-[#A8A294] shrink-0 mt-1" />
               </div>
               {ticket.projectTitle && (
-                <p className="text-[11px] text-[#A78BFA] truncate">
+                <p className="text-[11px] text-[#F0D57A] truncate">
                   {ticket.projectTitle}
                 </p>
               )}
@@ -258,17 +258,17 @@ export function SupportScreen({
       {/* New Ticket Sheet with Category + Attachments */}
       {composerOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-[420px] max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#121214] border border-[#27272A] p-5 space-y-4 animate-vex-sheet">
+          <div className="w-full max-w-[420px] max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-sheet">
             <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-[18px] font-semibold text-[#FAFAFA]">
+              <h2 className="font-display text-[18px] font-semibold text-[#FFFFFF]">
                 Create support ticket
               </h2>
               <button
                 type="button"
                 onClick={() => setComposerOpen(false)}
                 aria-label="Close"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A1A1AA] hover:bg-white/[0.06] cursor-pointer"
+                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -278,7 +278,7 @@ export function SupportScreen({
               <div>
                 <label
                   htmlFor="tkt-subject"
-                  className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
+                  className="block text-xs font-medium text-[#E4E2DC] mb-1.5"
                 >
                   Subject
                 </label>
@@ -288,7 +288,7 @@ export function SupportScreen({
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="Brief summary of the issue"
-                  className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] placeholder-[#71717A] text-[13px] focus:outline-none focus:border-[#7C3AED]"
+                  className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] placeholder-[#7A7568] text-[13px] focus:outline-none focus:border-[#D4AF37]"
                 />
               </div>
 
@@ -296,7 +296,7 @@ export function SupportScreen({
                 <div>
                   <label
                     htmlFor="tkt-category"
-                    className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
+                    className="block text-xs font-medium text-[#E4E2DC] mb-1.5"
                   >
                     Category
                   </label>
@@ -304,10 +304,10 @@ export function SupportScreen({
                     id="tkt-category"
                     value={category}
                     onChange={(e) => setCategory(e.target.value as SupportCategory)}
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] text-xs focus:outline-none focus:border-[#7C3AED]"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] text-xs focus:outline-none focus:border-[#D4AF37]"
                   >
                     {SUPPORT_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat} className="bg-[#121214]">
+                      <option key={cat} value={cat} className="bg-[#0D0D0D]">
                         {cat}
                       </option>
                     ))}
@@ -317,7 +317,7 @@ export function SupportScreen({
                 <div>
                   <label
                     htmlFor="tkt-priority"
-                    className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
+                    className="block text-xs font-medium text-[#E4E2DC] mb-1.5"
                   >
                     Priority
                   </label>
@@ -325,11 +325,11 @@ export function SupportScreen({
                     id="tkt-priority"
                     value={priority}
                     onChange={(e) => setPriority(e.target.value as TicketPriority)}
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] text-xs focus:outline-none focus:border-[#7C3AED]"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] text-xs focus:outline-none focus:border-[#D4AF37]"
                   >
-                    <option value="Standard" className="bg-[#121214]">Standard</option>
-                    <option value="High" className="bg-[#121214]">High</option>
-                    <option value="Critical" className="bg-[#121214]">Critical</option>
+                    <option value="Standard" className="bg-[#0D0D0D]">Standard</option>
+                    <option value="High" className="bg-[#0D0D0D]">High</option>
+                    <option value="Critical" className="bg-[#0D0D0D]">Critical</option>
                   </select>
                 </div>
               </div>
@@ -337,7 +337,7 @@ export function SupportScreen({
               <div>
                 <label
                   htmlFor="tkt-project"
-                  className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
+                  className="block text-xs font-medium text-[#E4E2DC] mb-1.5"
                 >
                   Related project (optional)
                 </label>
@@ -345,11 +345,11 @@ export function SupportScreen({
                   id="tkt-project"
                   value={projectId}
                   onChange={(e) => setProjectId(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] text-xs focus:outline-none focus:border-[#7C3AED]"
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] text-xs focus:outline-none focus:border-[#D4AF37]"
                 >
-                  <option value="" className="bg-[#121214]">General account support</option>
+                  <option value="" className="bg-[#0D0D0D]">General account support</option>
                   {projects.map((p) => (
-                    <option key={p.id} value={p.id} className="bg-[#121214]">
+                    <option key={p.id} value={p.id} className="bg-[#0D0D0D]">
                       {p.code} · {p.title}
                     </option>
                   ))}
@@ -359,7 +359,7 @@ export function SupportScreen({
               <div>
                 <label
                   htmlFor="tkt-message"
-                  className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
+                  className="block text-xs font-medium text-[#E4E2DC] mb-1.5"
                 >
                   Message
                 </label>
@@ -369,7 +369,7 @@ export function SupportScreen({
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Provide relevant details so our engineers can respond quickly."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] placeholder-[#71717A] text-[13px] leading-relaxed focus:outline-none focus:border-[#7C3AED] resize-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] placeholder-[#7A7568] text-[13px] leading-relaxed focus:outline-none focus:border-[#D4AF37] resize-none"
                 />
               </div>
 
@@ -396,7 +396,7 @@ export function SupportScreen({
               <button
                 type="submit"
                 disabled={creating}
-                className="w-full min-h-[48px] rounded-xl bg-[#7C3AED] text-white text-sm font-medium flex items-center justify-center gap-2 hover:bg-[#6D28D9] cursor-pointer disabled:opacity-70"
+                className="w-full min-h-[48px] rounded-xl bg-[#D4AF37] text-[#050505] text-sm font-medium flex items-center justify-center gap-2 hover:bg-[#B8962E] cursor-pointer disabled:opacity-70"
               >
                 {creating ? (
                   <>
@@ -451,28 +451,28 @@ export function TicketConversationScreen({
 
   return (
     <div className="flex flex-col h-full animate-vex-fade">
-      <div className="px-5 pt-4 pb-3 border-b border-[#27272A] shrink-0 space-y-2.5 bg-[#0A0A0A]">
+      <div className="px-5 pt-4 pb-3 border-b border-[#2B2820] shrink-0 space-y-2.5 bg-[#050505]">
         <div className="flex items-center justify-between">
           <button
             type="button"
             onClick={onBack}
-            className="min-h-[40px] -ml-2 px-2 flex items-center gap-1.5 text-sm font-medium text-[#D4D4D8] hover:text-white cursor-pointer"
+            className="min-h-[40px] -ml-2 px-2 flex items-center gap-1.5 text-sm font-medium text-[#E4E2DC] hover:text-white cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Support</span>
           </button>
-          <span className="font-mono text-xs text-[#A1A1AA] tabular-nums">
+          <span className="font-mono text-xs text-[#A8A294] tabular-nums">
             {ticket.referenceCode}
           </span>
         </div>
-        <h1 className="font-display text-[17px] font-semibold text-[#FAFAFA] leading-snug">
+        <h1 className="font-display text-[17px] font-semibold text-[#FFFFFF] leading-snug">
           {ticket.subject}
         </h1>
         <div className="flex items-center gap-3 text-xs flex-wrap">
-          <span className="text-[#A1A1AA]">{ticket.category}</span>
-          <span aria-hidden="true" className="text-[#52525B]">·</span>
+          <span className="text-[#A8A294]">{ticket.category}</span>
+          <span aria-hidden="true" className="text-[#4F4A3D]">·</span>
           <TicketStatusLabel status={ticket.status} />
-          <span aria-hidden="true" className="text-[#52525B]">·</span>
+          <span aria-hidden="true" className="text-[#4F4A3D]">·</span>
           <TicketPriorityLabel priority={ticket.priority} />
         </div>
         <WhatsAppRefButton
@@ -495,13 +495,13 @@ export function TicketConversationScreen({
                 <div
                   className={`max-w-[86%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed ${
                     isCustomer
-                      ? 'bg-[#7C3AED] text-white'
-                      : 'bg-[#17171A] border border-[#27272A] text-[#FAFAFA]'
+                      ? 'bg-[#D4AF37] text-[#050505]'
+                      : 'bg-[#141414] border border-[#2B2820] text-[#FFFFFF]'
                   }`}
                 >
                   {msg.body}
                 </div>
-                <span className="text-[10.5px] text-[#71717A] mt-1 px-1 tabular-nums">
+                <span className="text-[10.5px] text-[#7A7568] mt-1 px-1 tabular-nums">
                   {msg.senderName} · {msg.sentAt}
                 </span>
               </div>
@@ -531,20 +531,20 @@ export function TicketConversationScreen({
 
       <form
         onSubmit={handleSend}
-        className="px-4 py-3 border-t border-[#27272A] bg-[#121214] shrink-0 flex items-center gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="px-4 py-3 border-t border-[#2B2820] bg-[#0D0D0D] shrink-0 flex items-center gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >
         <input
           type="text"
           value={reply}
           onChange={(e) => setReply(e.target.value)}
           placeholder="Write a reply..."
-          className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] placeholder-[#71717A] text-[13px] focus:outline-none focus:border-[#7C3AED]"
+          className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] placeholder-[#7A7568] text-[13px] focus:outline-none focus:border-[#D4AF37]"
         />
         <button
           type="submit"
           disabled={!reply.trim() || sending}
           aria-label="Send reply"
-          className="min-w-[44px] min-h-[44px] rounded-xl bg-[#7C3AED] text-white flex items-center justify-center hover:bg-[#6D28D9] disabled:opacity-50 cursor-pointer shrink-0"
+          className="min-w-[44px] min-h-[44px] rounded-xl bg-[#D4AF37] text-[#050505] flex items-center justify-center hover:bg-[#B8962E] disabled:opacity-50 cursor-pointer shrink-0"
         >
           {sending ? (
             <Loader2 className="w-4 h-4 animate-spin" />

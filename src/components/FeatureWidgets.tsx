@@ -49,7 +49,7 @@ export function WhatsAppRefButton({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={`min-h-[44px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-xs font-medium text-[#FAFAFA] inline-flex items-center justify-center gap-1.5 hover:border-[#10B981]/50 transition-colors whitespace-nowrap shrink-0 ${
+      className={`min-h-[44px] px-3.5 rounded-xl bg-[#141414] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 hover:border-[#10B981]/50 transition-colors whitespace-nowrap shrink-0 ${
         fullWidth ? 'w-full' : ''
       } ${className}`}
     >
@@ -107,7 +107,7 @@ export function AttachmentPanel({
     <section className={compact ? 'space-y-2' : 'space-y-2.5'}>
       <div className="flex items-center justify-between gap-2">
         <h3
-          className={`font-display font-semibold text-[#FAFAFA] ${
+          className={`font-display font-semibold text-[#FFFFFF] ${
             compact ? 'text-[12.5px]' : 'text-[14px]'
           }`}
         >
@@ -117,16 +117,16 @@ export function AttachmentPanel({
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploadingName !== null}
-          className="min-h-[36px] px-3 rounded-lg bg-[#17171A] border border-[#27272A] text-[11px] font-medium text-[#FAFAFA] inline-flex items-center gap-1.5 hover:border-white/[0.2] transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
+          className="min-h-[36px] px-3 rounded-lg bg-[#141414] border border-[#2B2820] text-[11px] font-medium text-[#FFFFFF] inline-flex items-center gap-1.5 hover:border-white/[0.2] transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
         >
           {uploadingName ? (
             <>
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#A78BFA]" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F0D57A]" />
               <span>Uploading...</span>
             </>
           ) : (
             <>
-              <Upload className="w-3.5 h-3.5 text-[#A78BFA]" />
+              <Upload className="w-3.5 h-3.5 text-[#F0D57A]" />
               <span>Upload file</span>
             </>
           )}
@@ -141,23 +141,23 @@ export function AttachmentPanel({
       </div>
 
       {files.length === 0 && !uploadingName ? (
-        <p className="text-[11px] text-[#71717A] py-2 border-t border-b border-[#27272A]">
+        <p className="text-[11px] text-[#7A7568] py-2 border-t border-b border-[#2B2820]">
           No files attached yet. Upload specs, screenshots, or briefs.
         </p>
       ) : (
-        <div className="divide-y divide-[#27272A] border-t border-b border-[#27272A]">
+        <div className="divide-y divide-[#2B2820] border-t border-b border-[#2B2820]">
           {files.map((doc) => (
             <div
               key={doc.id}
               className="py-2.5 flex items-center justify-between gap-2.5"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <FileText className="w-4 h-4 text-[#A78BFA] shrink-0" />
+                <FileText className="w-4 h-4 text-[#F0D57A] shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-[#FAFAFA] truncate">
+                  <p className="text-xs font-medium text-[#FFFFFF] truncate">
                     {doc.fileName}
                   </p>
-                  <p className="text-[10.5px] text-[#A1A1AA] tabular-nums truncate">
+                  <p className="text-[10.5px] text-[#A8A294] tabular-nums truncate">
                     {doc.sizeLabel} · {doc.uploadedAt} · {doc.uploadedBy}
                   </p>
                 </div>
@@ -167,7 +167,7 @@ export function AttachmentPanel({
                   type="button"
                   onClick={() => downloadDocumentSample(doc)}
                   aria-label={`Download ${doc.fileName}`}
-                  className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[#D4D4D8] hover:bg-white/[0.06] cursor-pointer"
+                  className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[#E4E2DC] hover:bg-white/[0.06] cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                 </button>
@@ -176,7 +176,7 @@ export function AttachmentPanel({
                     type="button"
                     onClick={() => onRemove(doc.id)}
                     aria-label={`Remove ${doc.fileName}`}
-                    className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[#A1A1AA] hover:text-[#F87171] hover:bg-[#F87171]/10 cursor-pointer"
+                    className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[#A8A294] hover:text-[#F87171] hover:bg-[#F87171]/10 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -213,7 +213,7 @@ export function ServiceRatingCard({
           </span>
         </div>
         {existingRating.comment && (
-          <p className="text-[11px] text-[#D4D4D8] leading-relaxed">
+          <p className="text-[11px] text-[#E4E2DC] leading-relaxed">
             “{existingRating.comment}”
           </p>
         )}
@@ -222,8 +222,8 @@ export function ServiceRatingCard({
   }
 
   return (
-    <div className="rounded-xl bg-[#121214] border border-[#27272A] p-3.5 space-y-2.5">
-      <p className="text-xs font-medium text-[#FAFAFA]">{prompt}</p>
+    <div className="rounded-xl bg-[#0D0D0D] border border-[#2B2820] p-3.5 space-y-2.5">
+      <p className="text-xs font-medium text-[#FFFFFF]">{prompt}</p>
       <div className="flex items-center gap-1" role="group" aria-label="Star rating">
         {[1, 2, 3, 4, 5].map((value) => {
           const filled = value <= stars;
@@ -237,7 +237,7 @@ export function ServiceRatingCard({
             >
               <Star
                 className={`w-5 h-5 transition-colors ${
-                  filled ? 'fill-[#FBBF24] text-[#FBBF24]' : 'text-[#52525B]'
+                  filled ? 'fill-[#FBBF24] text-[#FBBF24]' : 'text-[#4F4A3D]'
                 }`}
               />
             </button>
@@ -251,12 +251,12 @@ export function ServiceRatingCard({
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             placeholder="Optional short feedback..."
-            className="w-full min-h-[40px] px-3 rounded-lg bg-[#17171A] border border-[#27272A] text-xs text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#7C3AED]"
+            className="w-full min-h-[40px] px-3 rounded-lg bg-[#141414] border border-[#2B2820] text-xs text-[#FFFFFF] placeholder-[#7A7568] focus:outline-none focus:border-[#D4AF37]"
           />
           <button
             type="button"
             onClick={() => onSubmit(stars, comment.trim())}
-            className="min-h-[38px] px-4 rounded-lg bg-[#7C3AED] text-white text-xs font-medium hover:bg-[#6D28D9] cursor-pointer"
+            className="min-h-[38px] px-4 rounded-lg bg-[#D4AF37] text-[#050505] text-xs font-medium hover:bg-[#B8962E] cursor-pointer"
           >
             Submit rating
           </button>
@@ -309,14 +309,14 @@ export function BookMeetingSheet({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#121214] border border-[#27272A] p-5 space-y-4 animate-vex-sheet max-h-[88vh] overflow-y-auto vex-scroll">
+      <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-sheet max-h-[88vh] overflow-y-auto vex-scroll">
         <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="font-display text-[18px] font-semibold text-[#FAFAFA]">
+            <h2 className="font-display text-[18px] font-semibold text-[#FFFFFF]">
               Book a meeting
             </h2>
-            <p className="text-xs text-[#A1A1AA]">
+            <p className="text-xs text-[#A8A294]">
               With {leadName} · {projectCode ? `${projectCode} · ` : ''}{projectTitle}
             </p>
           </div>
@@ -324,7 +324,7 @@ export function BookMeetingSheet({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A1A1AA] hover:bg-white/[0.06] cursor-pointer"
+            className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -332,7 +332,7 @@ export function BookMeetingSheet({
 
         <form onSubmit={handleBook} className="space-y-4">
           <div className="space-y-1.5">
-            <p className="text-xs font-medium text-[#D4D4D8]">Select day</p>
+            <p className="text-xs font-medium text-[#E4E2DC]">Select day</p>
             <div className="grid grid-cols-2 gap-2">
               {dateOptions.map((day) => (
                 <button
@@ -341,8 +341,8 @@ export function BookMeetingSheet({
                   onClick={() => setDateLabel(day)}
                   className={`min-h-[40px] px-3 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
                     dateLabel === day
-                      ? 'bg-[#7C3AED] border-[#7C3AED] text-white'
-                      : 'bg-[#17171A] border-[#27272A] text-[#D4D4D8] hover:border-white/[0.2]'
+                      ? 'bg-[#D4AF37] border-[#D4AF37] text-[#050505]'
+                      : 'bg-[#141414] border-[#2B2820] text-[#E4E2DC] hover:border-white/[0.2]'
                   }`}
                 >
                   {day}
@@ -352,7 +352,7 @@ export function BookMeetingSheet({
           </div>
 
           <div className="space-y-1.5">
-            <p className="text-xs font-medium text-[#D4D4D8]">Select time</p>
+            <p className="text-xs font-medium text-[#E4E2DC]">Select time</p>
             <div className="grid grid-cols-2 gap-2">
               {slotOptions.map((slot) => (
                 <button
@@ -361,8 +361,8 @@ export function BookMeetingSheet({
                   onClick={() => setTimeSlot(slot)}
                   className={`min-h-[40px] px-3 rounded-xl font-mono text-xs tabular-nums border transition-colors cursor-pointer ${
                     timeSlot === slot
-                      ? 'bg-[#2563EB] border-[#2563EB] text-white'
-                      : 'bg-[#17171A] border-[#27272A] text-[#D4D4D8] hover:border-white/[0.2]'
+                      ? 'bg-[#C59B27] border-[#C59B27] text-[#050505]'
+                      : 'bg-[#141414] border-[#2B2820] text-[#E4E2DC] hover:border-white/[0.2]'
                   }`}
                 >
                   {slot}
@@ -372,7 +372,7 @@ export function BookMeetingSheet({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-[#D4D4D8]">
+            <label className="text-xs font-medium text-[#E4E2DC]">
               Agenda note (optional)
             </label>
             <input
@@ -380,14 +380,14 @@ export function BookMeetingSheet({
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
               placeholder="e.g., Review milestone sign-off"
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-xs text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#7C3AED]"
+              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#141414] border border-[#2B2820] text-xs text-[#FFFFFF] placeholder-[#7A7568] focus:outline-none focus:border-[#D4AF37]"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full min-h-[48px] rounded-xl bg-[#7C3AED] text-white text-sm font-medium inline-flex items-center justify-center gap-2 hover:bg-[#6D28D9] cursor-pointer disabled:opacity-70"
+            className="w-full min-h-[48px] rounded-xl bg-[#D4AF37] text-[#050505] text-sm font-medium inline-flex items-center justify-center gap-2 hover:bg-[#B8962E] cursor-pointer disabled:opacity-70"
           >
             {submitting ? (
               <>
@@ -403,16 +403,16 @@ export function BookMeetingSheet({
           </button>
         </form>
 
-        <div className="pt-3 border-t border-[#27272A] space-y-2">
-          <p className="text-[11px] text-[#A1A1AA]">Or book externally / message directly</p>
+        <div className="pt-3 border-t border-[#2B2820] space-y-2">
+          <p className="text-[11px] text-[#A8A294]">Or book externally / message directly</p>
           <div className="grid grid-cols-2 gap-2">
             <a
               href={VEXNOVA_BRAND.bookingExternalUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[42px] px-3 rounded-xl bg-[#17171A] border border-[#27272A] text-xs font-medium text-[#FAFAFA] inline-flex items-center justify-center gap-1.5 hover:border-white/[0.2] whitespace-nowrap"
+              className="min-h-[42px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 hover:border-white/[0.2] whitespace-nowrap"
             >
-              <ExternalLink className="w-3.5 h-3.5 text-[#60A5FA]" />
+              <ExternalLink className="w-3.5 h-3.5 text-[#E5C76B]" />
               <span>External link</span>
             </a>
             <WhatsAppRefButton

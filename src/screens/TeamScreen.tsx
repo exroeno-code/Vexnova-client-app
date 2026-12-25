@@ -60,7 +60,7 @@ export function TeamScreen({
         <button
           type="button"
           onClick={onBack}
-          className="min-h-[44px] -ml-2 px-2 flex items-center gap-1.5 text-sm font-medium text-[#D4D4D8] hover:text-white cursor-pointer"
+          className="min-h-[44px] -ml-2 px-2 flex items-center gap-1.5 text-sm font-medium text-[#E4E2DC] hover:text-white cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back</span>
@@ -69,7 +69,7 @@ export function TeamScreen({
         <button
           type="button"
           onClick={() => setInviteOpen(true)}
-          className="min-h-[40px] px-3.5 rounded-xl bg-[#7C3AED] text-white text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#6D28D9] cursor-pointer whitespace-nowrap"
+          className="min-h-[40px] px-3.5 rounded-xl bg-[#D4AF37] text-[#050505] text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#B8962E] cursor-pointer whitespace-nowrap"
         >
           <UserPlus className="w-3.5 h-3.5" />
           <span>Invite</span>
@@ -77,10 +77,10 @@ export function TeamScreen({
       </div>
 
       <div>
-        <h1 className="font-display text-[24px] font-semibold text-[#FAFAFA] tracking-[-0.02em]">
+        <h1 className="font-display text-[24px] font-semibold text-[#FFFFFF] tracking-[-0.02em]">
           Company team
         </h1>
-        <p className="text-xs text-[#A1A1AA] mt-1">
+        <p className="text-xs text-[#A8A294] mt-1">
           Invite colleagues so your team can follow the same projects.
         </p>
       </div>
@@ -91,14 +91,14 @@ export function TeamScreen({
         {team.map((member) => (
           <div
             key={member.id}
-            className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-2"
+            className="rounded-2xl bg-[#141414] border border-[#2B2820] p-4 space-y-2"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-[14px] font-semibold text-[#FAFAFA] truncate">
+                <p className="text-[14px] font-semibold text-[#FFFFFF] truncate">
                   {member.name}
                 </p>
-                <p className="text-xs text-[#A1A1AA] truncate">{member.email}</p>
+                <p className="text-xs text-[#A8A294] truncate">{member.email}</p>
               </div>
               <span
                 className={`text-xs font-medium shrink-0 ${
@@ -109,7 +109,7 @@ export function TeamScreen({
               </span>
             </div>
 
-            <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#27272A] text-[11px] text-[#A1A1AA]">
+            <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#2B2820] text-[11px] text-[#A8A294]">
               <span className="truncate">Access: {member.projectAccess}</span>
               <span>{member.addedAt}</span>
             </div>
@@ -123,7 +123,7 @@ export function TeamScreen({
                       setResentId(member.id);
                       window.setTimeout(() => setResentId(null), 1800);
                     }}
-                    className="min-h-[34px] px-3 rounded-lg bg-[#1F1F23] border border-[#27272A] text-[11px] text-[#FAFAFA] inline-flex items-center gap-1.5 hover:border-white/[0.2] cursor-pointer"
+                    className="min-h-[34px] px-3 rounded-lg bg-[#1C1C1A] border border-[#2B2820] text-[11px] text-[#FFFFFF] inline-flex items-center gap-1.5 hover:border-white/[0.2] cursor-pointer"
                   >
                     {resentId === member.id ? (
                       <>
@@ -132,7 +132,7 @@ export function TeamScreen({
                       </>
                     ) : (
                       <>
-                        <Mail className="w-3.5 h-3.5 text-[#60A5FA]" />
+                        <Mail className="w-3.5 h-3.5 text-[#E5C76B]" />
                         <span>Resend invite</span>
                       </>
                     )}
@@ -155,22 +155,22 @@ export function TeamScreen({
       {/* Invite Colleague Sheet */}
       {inviteOpen && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-[400px] rounded-t-3xl sm:rounded-3xl bg-[#121214] border border-[#27272A] p-5 space-y-4 animate-vex-sheet">
+          <div className="w-full max-w-[400px] rounded-t-3xl sm:rounded-3xl bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-sheet">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-[17px] font-semibold text-[#FAFAFA]">
+              <h2 className="font-display text-[17px] font-semibold text-[#FFFFFF]">
                 Invite a colleague
               </h2>
               <button
                 type="button"
                 onClick={() => setInviteOpen(false)}
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A1A1AA] hover:bg-white/[0.06] cursor-pointer"
+                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleInviteSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-medium text-[#D4D4D8] mb-1.5">
+                <label className="block text-xs font-medium text-[#E4E2DC] mb-1.5">
                   Colleague email
                 </label>
                 <input
@@ -181,11 +181,11 @@ export function TeamScreen({
                     if (error) setError(null);
                   }}
                   placeholder="colleague@company.com"
-                  className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-xs text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#7C3AED]"
+                  className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#141414] border border-[#2B2820] text-xs text-[#FFFFFF] placeholder-[#7A7568] focus:outline-none focus:border-[#D4AF37]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#D4D4D8] mb-1.5">
+                <label className="block text-xs font-medium text-[#E4E2DC] mb-1.5">
                   Display name (optional)
                 </label>
                 <input
@@ -193,35 +193,35 @@ export function TeamScreen({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Full name"
-                  className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-xs text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#7C3AED]"
+                  className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#141414] border border-[#2B2820] text-xs text-[#FFFFFF] placeholder-[#7A7568] focus:outline-none focus:border-[#D4AF37]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-medium text-[#D4D4D8] mb-1.5">
+                  <label className="block text-xs font-medium text-[#E4E2DC] mb-1.5">
                     Access role
                   </label>
                   <select
                     value={role}
                     onChange={(e) => setRole(e.target.value as Exclude<TeamRole, 'Owner'>)}
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#17171A] border border-[#27272A] text-xs text-[#FAFAFA] focus:outline-none focus:border-[#7C3AED]"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs text-[#FFFFFF] focus:outline-none focus:border-[#D4AF37]"
                   >
-                    <option value="Member" className="bg-[#17171A]">Member</option>
-                    <option value="Viewer" className="bg-[#17171A]">Viewer</option>
+                    <option value="Member" className="bg-[#141414]">Member</option>
+                    <option value="Viewer" className="bg-[#141414]">Viewer</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#D4D4D8] mb-1.5">
+                  <label className="block text-xs font-medium text-[#E4E2DC] mb-1.5">
                     Projects
                   </label>
                   <select
                     value={selectedProject}
                     onChange={(e) => setSelectedProject(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#17171A] border border-[#27272A] text-xs text-[#FAFAFA] focus:outline-none focus:border-[#7C3AED]"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs text-[#FFFFFF] focus:outline-none focus:border-[#D4AF37]"
                   >
-                    <option value="All company projects" className="bg-[#17171A]">All projects</option>
+                    <option value="All company projects" className="bg-[#141414]">All projects</option>
                     {projects.map((p) => (
-                      <option key={p.id} value={p.code} className="bg-[#17171A]">
+                      <option key={p.id} value={p.code} className="bg-[#141414]">
                         {p.code} only
                       </option>
                     ))}
@@ -236,7 +236,7 @@ export function TeamScreen({
               )}
               <button
                 type="submit"
-                className="w-full min-h-[48px] rounded-xl bg-[#7C3AED] text-white text-sm font-medium hover:bg-[#6D28D9] cursor-pointer"
+                className="w-full min-h-[48px] rounded-xl bg-[#D4AF37] text-[#050505] text-sm font-medium hover:bg-[#B8962E] cursor-pointer"
               >
                 Send invite
               </button>

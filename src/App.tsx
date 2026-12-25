@@ -1429,13 +1429,13 @@ export default function App() {
     isAuthenticated && secondaryRoute?.type !== 'ticket-detail';
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-[#FAFAFA] lg:bg-[radial-gradient(ellipse_at_top_left,_rgba(124,58,237,0.09)_0%,_rgba(10,10,10,0)_45%),radial-gradient(ellipse_at_bottom_right,_rgba(37,99,235,0.06)_0%,_rgba(10,10,10,0)_45%),#0A0A0A]">
+    <div className="min-h-screen bg-[#050505] text-[#FFFFFF] lg:bg-[radial-gradient(ellipse_at_top_left,_rgba(212,175,55,0.12)_0%,_rgba(10,10,10,0)_45%),radial-gradient(ellipse_at_bottom_right,_rgba(197,155,39,0.08)_0%,_rgba(10,10,10,0)_45%),#050505]">
       <div className="mx-auto max-w-[1200px] lg:min-h-screen lg:px-10 lg:py-10 flex flex-col lg:flex-row lg:items-center lg:justify-center lg:gap-16">
         {/* Android Device Viewport */}
         <main className="w-full lg:w-[404px] lg:shrink-0">
-          <div className="relative flex flex-col min-h-screen lg:min-h-0 lg:h-[820px] lg:max-h-[90vh] bg-[#0A0A0A] lg:rounded-[40px] lg:border lg:border-white/[0.12] lg:shadow-[0_32px_90px_rgba(0,0,0,0.75)] overflow-hidden">
+          <div className="relative flex flex-col min-h-screen lg:min-h-0 lg:h-[820px] lg:max-h-[90vh] bg-[#050505] lg:rounded-[40px] lg:border lg:border-white/[0.12] lg:shadow-[0_32px_90px_rgba(0,0,0,0.75)] overflow-hidden">
             {/* Subtle Desktop Status Bar */}
-            <div className="hidden lg:flex items-center justify-between px-7 pt-3.5 pb-1 text-[11px] font-mono text-[#A1A1AA] bg-[#0A0A0A] shrink-0 select-none">
+            <div className="hidden lg:flex items-center justify-between px-7 pt-3.5 pb-1 text-[11px] font-mono text-[#A8A294] bg-[#050505] shrink-0 select-none">
               <span className="tabular-nums">11:24</span>
               <div className="w-16 h-4 rounded-full bg-black border border-white/[0.08]" />
               <span className="tabular-nums">5G</span>
@@ -1450,7 +1450,7 @@ export default function App() {
             {showBottomNav && (
               <nav
                 aria-label="Primary navigation"
-                className="shrink-0 bg-[#121214]/95 backdrop-blur-md border-t border-[#27272A] px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+                className="shrink-0 bg-[#0D0D0D]/95 backdrop-blur-md border-t border-[#2B2820] px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
               >
                 <div className="grid grid-cols-5 items-center">
                   {NAV_ITEMS.map((item) => {
@@ -1466,15 +1466,15 @@ export default function App() {
                         <span
                           className={`px-3.5 py-1 rounded-full transition-colors ${
                             isActive
-                              ? 'bg-[#7C3AED]/20 text-[#A78BFA]'
-                              : 'text-[#A1A1AA] group-hover:text-[#FAFAFA]'
+                              ? 'bg-[#D4AF37]/20 text-[#F0D57A]'
+                              : 'text-[#A8A294] group-hover:text-[#FFFFFF]'
                           }`}
                         >
                           {item.icon}
                         </span>
                         <span
                           className={`text-[10.5px] font-medium whitespace-nowrap ${
-                            isActive ? 'text-[#FAFAFA]' : 'text-[#A1A1AA]'
+                            isActive ? 'text-[#FFFFFF]' : 'text-[#A8A294]'
                           }`}
                         >
                           {item.label}

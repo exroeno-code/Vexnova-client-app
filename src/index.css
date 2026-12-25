@@ -2,19 +2,19 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-obsidian: #0A0A0A;
-  --color-surface: #121214;
-  --color-surface-elevated: #17171A;
-  --color-surface-high: #1F1F23;
-  --color-border-subtle: #27272A;
-  --color-border-strong: rgba(255, 255, 255, 0.14);
-  --color-ink-primary: #FAFAFA;
-  --color-ink-secondary: #D4D4D8;
-  --color-ink-muted: #A1A1AA;
-  --color-brand-violet: #7C3AED;
-  --color-brand-violet-soft: #A78BFA;
-  --color-brand-cobalt: #2563EB;
-  --color-brand-cobalt-soft: #60A5FA;
+  --color-obsidian: #050505;
+  --color-surface: #0D0D0D;
+  --color-surface-elevated: #141414;
+  --color-surface-high: #1C1C1A;
+  --color-border-subtle: #2B2820;
+  --color-border-strong: rgba(212, 175, 55, 0.28);
+  --color-ink-primary: #FFFFFF;
+  --color-ink-secondary: #E4E2DC;
+  --color-ink-muted: #A8A294;
+  --color-brand-violet: #D4AF37;
+  --color-brand-violet-soft: #F0D57A;
+  --color-brand-cobalt: #C59B27;
+  --color-brand-cobalt-soft: #E5C76B;
   --color-state-success: #10B981;
   --color-state-warning: #FBBF24;
   --color-state-danger: #F87171;
@@ -28,8 +28,8 @@
   html,
   body {
     font-family: var(--font-sans);
-    background-color: #0A0A0A;
-    color: #FAFAFA;
+    background-color: #050505;
+    color: #FFFFFF;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

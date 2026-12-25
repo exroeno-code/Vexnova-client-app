@@ -464,8 +464,9 @@ fun ProjectDetailScreen(
                         border = BorderStroke(1.dp, OutlineSubtle)
                     ) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("${comment.author} · ${comment.createdAt}", style = MaterialTheme.typography.labelMedium, color = InkPrimary.copy(alpha = 0.8f))
-                            Text(comment.body, style = MaterialTheme.typography.bodyMedium, color = InkPrimary)
+                            val bubbleText = if (comment.isFromCustomer) Obsidian else InkPrimary
+                            Text("${comment.author} · ${comment.createdAt}", style = MaterialTheme.typography.labelMedium, color = bubbleText.copy(alpha = 0.78f))
+                            Text(comment.body, style = MaterialTheme.typography.bodyMedium, color = bubbleText)
                         }
                     }
                 }

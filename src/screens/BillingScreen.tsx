@@ -143,7 +143,7 @@ export function BillingScreen({
         <button
           type="button"
           onClick={onBack}
-          className="min-h-[44px] -ml-2 px-2 flex items-center gap-1.5 text-sm font-medium text-[#D4D4D8] hover:text-white cursor-pointer"
+          className="min-h-[44px] -ml-2 px-2 flex items-center gap-1.5 text-sm font-medium text-[#E4E2DC] hover:text-white cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back</span>
@@ -151,18 +151,18 @@ export function BillingScreen({
       </div>
 
       <div>
-        <h1 className="font-display text-[24px] font-semibold text-[#FAFAFA] tracking-[-0.02em]">
+        <h1 className="font-display text-[24px] font-semibold text-[#FFFFFF] tracking-[-0.02em]">
           Billing & records
         </h1>
-        <p className="text-xs text-[#A1A1AA] mt-1">
+        <p className="text-xs text-[#A8A294] mt-1">
           Quotes, invoices, payment history, receipts, and active retainers.
         </p>
       </div>
 
       {/* Outstanding Balance Summary */}
-      <section className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 grid grid-cols-2 gap-4">
+      <section className="rounded-2xl bg-[#141414] border border-[#2B2820] p-4 grid grid-cols-2 gap-4">
         <div>
-          <p className="text-[11px] text-[#A1A1AA]">Outstanding balance</p>
+          <p className="text-[11px] text-[#A8A294]">Outstanding balance</p>
           <p
             className={`font-display text-[20px] font-semibold tabular-nums mt-0.5 ${
               outstandingKes > 0 ? 'text-[#FBBF24]' : 'text-[#10B981]'
@@ -172,8 +172,8 @@ export function BillingScreen({
           </p>
         </div>
         <div>
-          <p className="text-[11px] text-[#A1A1AA]">Total paid (history)</p>
-          <p className="font-display text-[20px] font-semibold text-[#FAFAFA] tabular-nums mt-0.5">
+          <p className="text-[11px] text-[#A8A294]">Total paid (history)</p>
+          <p className="font-display text-[20px] font-semibold text-[#FFFFFF] tabular-nums mt-0.5">
             {formatKes(totalPaidKes)}
           </p>
         </div>
@@ -184,7 +184,7 @@ export function BillingScreen({
       <div
         role="tablist"
         aria-label="Billing sections"
-        className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#17171A] border border-[#27272A]"
+        className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#141414] border border-[#2B2820]"
       >
         {tabs.map((tab) => {
           const active = section === tab.id;
@@ -197,8 +197,8 @@ export function BillingScreen({
               onClick={() => setSection(tab.id)}
               className={`min-h-[38px] rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
                 active
-                  ? 'bg-[#7C3AED] text-white'
-                  : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+                  ? 'bg-[#D4AF37] text-[#050505]'
+                  : 'text-[#A8A294] hover:text-[#FFFFFF]'
               }`}
             >
               {tab.label}
@@ -213,14 +213,14 @@ export function BillingScreen({
           {quotes.map((quote) => (
             <div
               key={quote.id}
-              className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-3.5"
+              className="rounded-2xl bg-[#141414] border border-[#2B2820] p-4 space-y-3.5"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-mono text-[11px] text-[#A1A1AA] tabular-nums">
+                  <p className="font-mono text-[11px] text-[#A8A294] tabular-nums">
                     {quote.referenceCode} · Valid until {quote.validUntil}
                   </p>
-                  <h2 className="font-display text-[15.5px] font-semibold text-[#FAFAFA] leading-snug mt-0.5">
+                  <h2 className="font-display text-[15.5px] font-semibold text-[#FFFFFF] leading-snug mt-0.5">
                     {quote.title}
                   </h2>
                 </div>
@@ -244,37 +244,37 @@ export function BillingScreen({
                 </span>
               </div>
 
-              <p className="text-xs leading-relaxed text-[#A1A1AA]">
+              <p className="text-xs leading-relaxed text-[#A8A294]">
                 {quote.summary}
               </p>
 
-              <div className="divide-y divide-[#27272A] border-t border-b border-[#27272A]">
+              <div className="divide-y divide-[#2B2820] border-t border-b border-[#2B2820]">
                 {quote.items.map((item) => (
                   <div
                     key={item.id}
                     className="py-2 flex items-center justify-between gap-3 text-xs"
                   >
-                    <span className="text-[#D4D4D8]">{item.label}</span>
-                    <span className="font-mono text-[#FAFAFA] tabular-nums shrink-0">
+                    <span className="text-[#E4E2DC]">{item.label}</span>
+                    <span className="font-mono text-[#FFFFFF] tabular-nums shrink-0">
                       {formatKes(item.amountKes)}
                     </span>
                   </div>
                 ))}
                 <div className="py-2.5 flex items-center justify-between gap-3 text-sm font-semibold">
-                  <span className="text-[#FAFAFA]">Total estimate</span>
-                  <span className="font-mono text-[#FAFAFA] tabular-nums">
+                  <span className="text-[#FFFFFF]">Total estimate</span>
+                  <span className="font-mono text-[#FFFFFF] tabular-nums">
                     {formatKes(quote.totalKes)}
                   </span>
                 </div>
               </div>
 
               {quote.revisionHistory.length > 0 && (
-                <div className="rounded-xl bg-[#121214] border border-[#27272A] p-3 space-y-1.5">
-                  <p className="text-[11px] font-medium text-[#D4D4D8]">
+                <div className="rounded-xl bg-[#0D0D0D] border border-[#2B2820] p-3 space-y-1.5">
+                  <p className="text-[11px] font-medium text-[#E4E2DC]">
                     Revision history ({quote.revisionHistory.length})
                   </p>
                   {quote.revisionHistory.map((rev) => (
-                    <div key={rev.id} className="text-[11px] text-[#A1A1AA] leading-relaxed">
+                    <div key={rev.id} className="text-[11px] text-[#A8A294] leading-relaxed">
                       <span className="text-[#FDE68A] font-medium">{rev.author}</span>
                       {' · '}
                       <span className="tabular-nums">{rev.createdAt}</span>
@@ -286,7 +286,7 @@ export function BillingScreen({
               )}
 
               {quote.decisionNote && (
-                <p className="text-[11px] text-[#A1A1AA]">
+                <p className="text-[11px] text-[#A8A294]">
                   Note ({quote.decidedAt ?? 'Recorded'}): {quote.decisionNote}
                 </p>
               )}
@@ -296,7 +296,7 @@ export function BillingScreen({
                   <button
                     type="button"
                     onClick={() => onAcceptQuote(quote.id)}
-                    className="min-h-[42px] px-2 rounded-xl bg-[#10B981] text-[#0A0A0A] text-xs font-semibold hover:bg-[#34D399] cursor-pointer whitespace-nowrap"
+                    className="min-h-[42px] px-2 rounded-xl bg-[#10B981] text-[#050505] text-xs font-semibold hover:bg-[#34D399] cursor-pointer whitespace-nowrap"
                   >
                     Accept
                   </button>
@@ -306,7 +306,7 @@ export function BillingScreen({
                       setQuoteModal({ quote, mode: 'revise' });
                       setQuoteNote('');
                     }}
-                    className="min-h-[42px] px-2 rounded-xl bg-[#121214] border border-[#27272A] text-[#FAFAFA] text-xs font-medium hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+                    className="min-h-[42px] px-2 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-[#FFFFFF] text-xs font-medium hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
                   >
                     Revise
                   </button>
@@ -316,7 +316,7 @@ export function BillingScreen({
                       setQuoteModal({ quote, mode: 'decline' });
                       setQuoteNote('');
                     }}
-                    className="min-h-[42px] px-2 rounded-xl bg-[#121214] border border-[#27272A] text-[#FCA5A5] text-xs font-medium hover:border-[#F87171]/40 cursor-pointer whitespace-nowrap"
+                    className="min-h-[42px] px-2 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-[#FCA5A5] text-xs font-medium hover:border-[#F87171]/40 cursor-pointer whitespace-nowrap"
                   >
                     Decline
                   </button>
@@ -342,14 +342,14 @@ export function BillingScreen({
             return (
               <div
                 key={inv.id}
-                className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-3.5"
+                className="rounded-2xl bg-[#141414] border border-[#2B2820] p-4 space-y-3.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-mono text-[11px] text-[#A1A1AA] tabular-nums">
+                    <p className="font-mono text-[11px] text-[#A8A294] tabular-nums">
                       {inv.referenceCode} · {paid ? `Paid ${inv.paidAt}` : `Due ${inv.dueDate}`}
                     </p>
-                    <h2 className="font-display text-[15.5px] font-semibold text-[#FAFAFA] leading-snug mt-0.5">
+                    <h2 className="font-display text-[15.5px] font-semibold text-[#FFFFFF] leading-snug mt-0.5">
                       {inv.title}
                     </h2>
                   </div>
@@ -367,21 +367,21 @@ export function BillingScreen({
                   </span>
                 </div>
 
-                <div className="divide-y divide-[#27272A] border-t border-b border-[#27272A]">
+                <div className="divide-y divide-[#2B2820] border-t border-b border-[#2B2820]">
                   {inv.items.map((line) => (
                     <div
                       key={line.id}
                       className="py-2 flex items-center justify-between gap-3 text-xs"
                     >
-                      <span className="text-[#D4D4D8]">{line.label}</span>
-                      <span className="font-mono text-[#FAFAFA] tabular-nums shrink-0">
+                      <span className="text-[#E4E2DC]">{line.label}</span>
+                      <span className="font-mono text-[#FFFFFF] tabular-nums shrink-0">
                         {formatKes(line.amountKes)}
                       </span>
                     </div>
                   ))}
                   <div className="py-2.5 flex items-center justify-between text-sm font-semibold">
-                    <span className="text-[#FAFAFA]">Amount</span>
-                    <span className="font-mono text-[#FAFAFA] tabular-nums">
+                    <span className="text-[#FFFFFF]">Amount</span>
+                    <span className="font-mono text-[#FFFFFF] tabular-nums">
                       {formatKes(inv.amountKes)}
                     </span>
                   </div>
@@ -395,7 +395,7 @@ export function BillingScreen({
                     <button
                       type="button"
                       onClick={() => downloadInvoiceReceipt(inv)}
-                      className="w-full min-h-[44px] px-4 rounded-xl bg-[#121214] border border-[#27272A] text-xs font-medium text-[#FAFAFA] inline-flex items-center justify-center gap-2 hover:border-white/[0.2] cursor-pointer"
+                      className="w-full min-h-[44px] px-4 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] inline-flex items-center justify-center gap-2 hover:border-white/[0.2] cursor-pointer"
                     >
                       <Download className="w-4 h-4 text-[#10B981]" />
                       <span>Download receipt</span>
@@ -405,7 +405,7 @@ export function BillingScreen({
                   <button
                     type="button"
                     onClick={() => openPaySheet(inv)}
-                    className="w-full min-h-[46px] px-4 rounded-xl bg-[#10B981] text-[#0A0A0A] text-xs font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#34D399] cursor-pointer"
+                    className="w-full min-h-[46px] px-4 rounded-xl bg-[#10B981] text-[#050505] text-xs font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#34D399] cursor-pointer"
                   >
                     <Smartphone className="w-4 h-4" />
                     <span>Pay {formatKes(inv.amountKes)} with M-Pesa</span>
@@ -428,21 +428,21 @@ export function BillingScreen({
       {section === 'payments' && (
         <section className="space-y-3">
           {payments.length === 0 ? (
-            <div className="rounded-2xl bg-[#17171A] border border-[#27272A] p-6 text-center text-xs text-[#A1A1AA]">
+            <div className="rounded-2xl bg-[#141414] border border-[#2B2820] p-6 text-center text-xs text-[#A8A294]">
               Completed invoice payments and downloadable receipts will appear here.
             </div>
           ) : (
-            <div className="divide-y divide-[#27272A] border-t border-b border-[#27272A]">
+            <div className="divide-y divide-[#2B2820] border-t border-b border-[#2B2820]">
               {payments.map((pay) => (
                 <div key={pay.id} className="py-3.5 flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-0.5">
-                    <p className="text-[13.5px] font-semibold text-[#FAFAFA] truncate">
+                    <p className="text-[13.5px] font-semibold text-[#FFFFFF] truncate">
                       {pay.title}
                     </p>
                     <p className="font-mono text-[11px] text-[#10B981] tabular-nums">
                       {pay.receiptCode} · {formatKes(pay.amountKes)}
                     </p>
-                    <p className="text-[11px] text-[#A1A1AA] tabular-nums">
+                    <p className="text-[11px] text-[#A8A294] tabular-nums">
                       {pay.invoiceRef} · {pay.method} · {pay.paidAt}
                     </p>
                   </div>
@@ -450,7 +450,7 @@ export function BillingScreen({
                     type="button"
                     aria-label={`Download receipt ${pay.receiptCode}`}
                     onClick={() => downloadPaymentReceipt(pay)}
-                    className="min-w-[40px] min-h-[40px] rounded-xl bg-[#17171A] border border-[#27272A] flex items-center justify-center text-[#FAFAFA] hover:border-white/[0.2] cursor-pointer shrink-0"
+                    className="min-w-[40px] min-h-[40px] rounded-xl bg-[#141414] border border-[#2B2820] flex items-center justify-center text-[#FFFFFF] hover:border-white/[0.2] cursor-pointer shrink-0"
                   >
                     <Download className="w-4 h-4 text-[#10B981]" />
                   </button>
@@ -472,12 +472,12 @@ export function BillingScreen({
             return (
               <div
                 key={sub.id}
-                className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-3"
+                className="rounded-2xl bg-[#141414] border border-[#2B2820] p-4 space-y-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[11px] text-[#A78BFA]">{sub.divisionName}</p>
-                    <h2 className="font-display text-[15.5px] font-semibold text-[#FAFAFA]">
+                    <p className="text-[11px] text-[#F0D57A]">{sub.divisionName}</p>
+                    <h2 className="font-display text-[15.5px] font-semibold text-[#FFFFFF]">
                       {sub.name}
                     </h2>
                   </div>
@@ -491,19 +491,19 @@ export function BillingScreen({
                 </div>
 
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="font-mono text-[16px] font-semibold text-[#FAFAFA] tabular-nums">
+                  <p className="font-mono text-[16px] font-semibold text-[#FFFFFF] tabular-nums">
                     {formatKes(sub.amountKes)}{' '}
-                    <span className="text-[11px] font-normal text-[#A1A1AA]">
+                    <span className="text-[11px] font-normal text-[#A8A294]">
                       / {sub.billingCycle.toLowerCase()}
                     </span>
                   </p>
-                  <p className="text-[11px] text-[#A1A1AA] tabular-nums">
+                  <p className="text-[11px] text-[#A8A294] tabular-nums">
                     Renews {sub.nextRenewalDate}
                   </p>
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px] text-[#A1A1AA] tabular-nums">
+                  <div className="flex items-center justify-between text-[11px] text-[#A8A294] tabular-nums">
                     <span>Included support hours</span>
                     <span>
                       {sub.hoursUsed} / {sub.hoursIncluded} hrs
@@ -512,7 +512,7 @@ export function BillingScreen({
                   <ProgressBar percent={pct} accent={pct > 85 ? 'cobalt' : 'emerald'} />
                 </div>
 
-                <ul className="space-y-1 text-xs text-[#D4D4D8] pt-1">
+                <ul className="space-y-1 text-xs text-[#E4E2DC] pt-1">
                   {sub.includedScope.map((line) => (
                     <li key={line}>· {line}</li>
                   ))}
@@ -522,7 +522,7 @@ export function BillingScreen({
                   <button
                     type="button"
                     onClick={() => onToggleSubscriptionStatus(sub.id)}
-                    className="min-h-[42px] px-3 rounded-xl bg-[#121214] border border-[#27272A] text-xs font-medium text-[#FAFAFA] hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+                    className="min-h-[42px] px-3 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
                   >
                     {sub.status === 'Active' ? 'Pause preview' : 'Resume plan'}
                   </button>
@@ -542,10 +542,10 @@ export function BillingScreen({
       {/* Revise / Decline Quote Sheet */}
       {quoteModal && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#121214] border border-[#27272A] p-5 space-y-4 animate-vex-sheet">
+          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-sheet">
             <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-[17px] font-semibold text-[#FAFAFA]">
+              <h2 className="font-display text-[17px] font-semibold text-[#FFFFFF]">
                 {quoteModal.mode === 'revise'
                   ? `Request revision · ${quoteModal.quote.referenceCode}`
                   : `Decline ${quoteModal.quote.referenceCode}`}
@@ -554,12 +554,12 @@ export function BillingScreen({
                 type="button"
                 onClick={() => setQuoteModal(null)}
                 aria-label="Close"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A1A1AA] hover:bg-white/[0.06] cursor-pointer"
+                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-[#A1A1AA]">
+            <p className="text-xs text-[#A8A294]">
               {quoteModal.mode === 'revise'
                 ? 'Your revision note stays logged in this quote’s history.'
                 : 'Share an optional note so VEXNOVA LABS can adjust scope or archive cleanly.'}
@@ -573,7 +573,7 @@ export function BillingScreen({
                   ? 'e.g. Phased delivery or adjusted line items...'
                   : 'Optional reason...'
               }
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[13px] text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#7C3AED] resize-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[13px] text-[#FFFFFF] placeholder-[#7A7568] focus:outline-none focus:border-[#D4AF37] resize-none"
             />
             <button
               type="button"
@@ -588,8 +588,8 @@ export function BillingScreen({
               }}
               className={`w-full min-h-[46px] rounded-xl text-sm font-medium cursor-pointer disabled:opacity-50 ${
                 quoteModal.mode === 'revise'
-                  ? 'bg-[#7C3AED] text-white hover:bg-[#6D28D9]'
-                  : 'bg-[#F87171] text-[#0A0A0A] hover:bg-[#FCA5A5]'
+                  ? 'bg-[#D4AF37] text-[#050505] hover:bg-[#B8962E]'
+                  : 'bg-[#F87171] text-[#050505] hover:bg-[#FCA5A5]'
               }`}
             >
               {quoteModal.mode === 'revise' ? 'Send revision note' : 'Decline quote'}
@@ -601,17 +601,17 @@ export function BillingScreen({
       {/* M-Pesa STK Push Simulation Sheet */}
       {payingInvoice && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#121214] border border-[#27272A] p-5 space-y-4 animate-vex-sheet">
+          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-sheet">
             <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-[17px] font-semibold text-[#FAFAFA]">
+              <h2 className="font-display text-[17px] font-semibold text-[#FFFFFF]">
                 M-Pesa checkout (preview)
               </h2>
               <button
                 type="button"
                 onClick={() => setPayingInvoice(null)}
                 aria-label="Close"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A1A1AA] hover:bg-white/[0.06] cursor-pointer"
+                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -619,11 +619,11 @@ export function BillingScreen({
 
             {stkPhase === 'input' && (
               <form onSubmit={handleStartStkPush} className="space-y-3.5">
-                <div className="rounded-xl bg-[#17171A] border border-[#27272A] p-3 text-xs space-y-1">
-                  <p className="font-mono text-[#A1A1AA] tabular-nums">
+                <div className="rounded-xl bg-[#141414] border border-[#2B2820] p-3 text-xs space-y-1">
+                  <p className="font-mono text-[#A8A294] tabular-nums">
                     {payingInvoice.referenceCode}
                   </p>
-                  <p className="text-[#FAFAFA] font-medium">{payingInvoice.title}</p>
+                  <p className="text-[#FFFFFF] font-medium">{payingInvoice.title}</p>
                   <p className="font-mono text-[15px] text-[#10B981] font-semibold tabular-nums">
                     {formatKes(payingInvoice.amountKes)}
                   </p>
@@ -632,7 +632,7 @@ export function BillingScreen({
                 <div>
                   <label
                     htmlFor="mpesa-phone"
-                    className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
+                    className="block text-xs font-medium text-[#E4E2DC] mb-1.5"
                   >
                     Kenyan M-Pesa phone number
                   </label>
@@ -645,7 +645,7 @@ export function BillingScreen({
                       setPhoneError(null);
                     }}
                     placeholder="0712 345 678"
-                    className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] text-[13px] font-mono tabular-nums focus:outline-none focus:border-[#10B981]"
+                    className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] text-[13px] font-mono tabular-nums focus:outline-none focus:border-[#10B981]"
                   />
                 </div>
 
@@ -656,13 +656,13 @@ export function BillingScreen({
                   </div>
                 )}
 
-                <p className="text-[11px] text-[#71717A] leading-relaxed">
+                <p className="text-[11px] text-[#7A7568] leading-relaxed">
                   Simulated STK Push for preview only. Production calls run through a server-side Edge Function holding Daraja keys.
                 </p>
 
                 <button
                   type="submit"
-                  className="w-full min-h-[48px] rounded-xl bg-[#10B981] text-[#0A0A0A] text-sm font-semibold hover:bg-[#34D399] cursor-pointer"
+                  className="w-full min-h-[48px] rounded-xl bg-[#10B981] text-[#050505] text-sm font-semibold hover:bg-[#34D399] cursor-pointer"
                 >
                   Send STK Push
                 </button>
@@ -672,10 +672,10 @@ export function BillingScreen({
             {stkPhase === 'sending' && (
               <div className="py-8 flex flex-col items-center gap-3 text-center">
                 <Loader2 className="w-7 h-7 animate-spin text-[#10B981]" />
-                <p className="text-sm font-medium text-[#FAFAFA]">
+                <p className="text-sm font-medium text-[#FFFFFF]">
                   Sending prompt to {mpesaRawPhone}...
                 </p>
-                <p className="text-xs text-[#A1A1AA]">
+                <p className="text-xs text-[#A8A294]">
                   Simulated Daraja STK Push handoff
                 </p>
               </div>
@@ -683,12 +683,12 @@ export function BillingScreen({
 
             {stkPhase === 'awaiting_pin' && (
               <div className="space-y-4 py-2">
-                <div className="rounded-xl bg-[#17171A] border border-[#10B981]/30 p-4 space-y-2 text-center">
+                <div className="rounded-xl bg-[#141414] border border-[#10B981]/30 p-4 space-y-2 text-center">
                   <Smartphone className="w-6 h-6 text-[#10B981] mx-auto" />
-                  <p className="text-sm font-semibold text-[#FAFAFA]">
+                  <p className="text-sm font-semibold text-[#FFFFFF]">
                     Check your phone for the M-Pesa prompt
                   </p>
-                  <p className="text-xs text-[#A1A1AA] tabular-nums">
+                  <p className="text-xs text-[#A8A294] tabular-nums">
                     Confirm {formatKes(payingInvoice.amountKes)} on {mpesaRawPhone}.
                   </p>
                 </div>
@@ -696,14 +696,14 @@ export function BillingScreen({
                   <button
                     type="button"
                     onClick={() => setStkPhase('failed')}
-                    className="min-h-[44px] rounded-xl bg-[#17171A] border border-[#27272A] text-xs font-medium text-[#FCA5A5] cursor-pointer"
+                    className="min-h-[44px] rounded-xl bg-[#141414] border border-[#2B2820] text-xs font-medium text-[#FCA5A5] cursor-pointer"
                   >
                     Simulate cancel
                   </button>
                   <button
                     type="button"
                     onClick={handleConfirmSimulatedPin}
-                    className="min-h-[44px] rounded-xl bg-[#10B981] text-[#0A0A0A] text-xs font-semibold hover:bg-[#34D399] cursor-pointer"
+                    className="min-h-[44px] rounded-xl bg-[#10B981] text-[#050505] text-xs font-semibold hover:bg-[#34D399] cursor-pointer"
                   >
                     Simulate PIN entered
                   </button>
@@ -715,17 +715,17 @@ export function BillingScreen({
               <div className="space-y-4 py-2 text-center">
                 <XCircle className="w-8 h-8 text-[#F87171] mx-auto" />
                 <div className="space-y-1">
-                  <p className="text-sm font-semibold text-[#FAFAFA]">
+                  <p className="text-sm font-semibold text-[#FFFFFF]">
                     Payment cancelled
                   </p>
-                  <p className="text-xs text-[#A1A1AA]">
+                  <p className="text-xs text-[#A8A294]">
                     No charge was recorded. You can retry whenever ready.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setStkPhase('input')}
-                  className="w-full min-h-[44px] rounded-xl bg-[#7C3AED] text-white text-xs font-medium cursor-pointer"
+                  className="w-full min-h-[44px] rounded-xl bg-[#D4AF37] text-[#050505] text-xs font-medium cursor-pointer"
                 >
                   Try again
                 </button>
@@ -736,7 +736,7 @@ export function BillingScreen({
               <div className="space-y-4 py-2 text-center">
                 <CheckCircle2 className="w-9 h-9 text-[#10B981] mx-auto" />
                 <div className="space-y-1">
-                  <p className="text-base font-semibold text-[#FAFAFA]">
+                  <p className="text-base font-semibold text-[#FFFFFF]">
                     Payment received (preview)
                   </p>
                   <p className="font-mono text-xs text-[#10B981] tabular-nums">
@@ -754,7 +754,7 @@ export function BillingScreen({
                       mpesaPhone: normalizeKenyanMpesaPhone(mpesaRawPhone) ?? undefined,
                     })
                   }
-                  className="w-full min-h-[46px] rounded-xl bg-[#10B981] text-[#0A0A0A] text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-[46px] rounded-xl bg-[#10B981] text-[#050505] text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
                   <span>Download receipt</span>
@@ -762,7 +762,7 @@ export function BillingScreen({
                 <button
                   type="button"
                   onClick={() => setPayingInvoice(null)}
-                  className="w-full min-h-[42px] rounded-xl bg-white/[0.06] text-xs font-medium text-[#FAFAFA] cursor-pointer"
+                  className="w-full min-h-[42px] rounded-xl bg-white/[0.06] text-xs font-medium text-[#FFFFFF] cursor-pointer"
                 >
                   Done
                 </button>

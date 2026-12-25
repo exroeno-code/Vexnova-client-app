@@ -44,7 +44,7 @@ export function AvatarImage({
     return (
       <div
         style={{ width: size, height: size }}
-        className="rounded-full bg-[#1C202B] border border-white/10 flex items-center justify-center text-[#9AA0B2] shrink-0"
+        className="rounded-full bg-[#1C1C1A] border border-white/10 flex items-center justify-center text-[#A8A294] shrink-0"
         aria-label={alt}
       >
         <User className="w-4 h-4" />
@@ -59,7 +59,7 @@ export function AvatarImage({
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       style={{ width: size, height: size }}
-      className="rounded-full object-cover object-top border border-white/12 shrink-0 bg-[#151821]"
+      className="rounded-full object-cover object-top border border-white/12 shrink-0 bg-[#141414]"
     />
   );
 }
@@ -71,12 +71,12 @@ export function SampleDataBanner({
 }) {
   return (
     <div
-      className={`flex items-center gap-2 text-[#848B9F] ${
+      className={`flex items-center gap-2 text-[#9E9788] ${
         compact ? 'text-[11px]' : 'text-xs'
       }`}
       role="note"
     >
-      <Eye className="w-3.5 h-3.5 shrink-0 text-[#9E8FF5]" />
+      <Eye className="w-3.5 h-3.5 shrink-0 text-[#F0D57A]" />
       <span>Sample preview data · Not live customer records</span>
     </div>
   );
@@ -94,8 +94,8 @@ export function ProgressBar({
     accent === 'emerald'
       ? 'bg-[#34D399]'
       : accent === 'cobalt'
-      ? 'bg-[#3B82F6]'
-      : 'bg-gradient-to-r from-[#7C6AE6] to-[#3B82F6]';
+      ? 'bg-[#C59B27]'
+      : 'bg-gradient-to-r from-[#D4AF37] to-[#C59B27]';
 
   return (
     <div
@@ -119,7 +119,7 @@ export function ProjectStatusLabel({ status }: { status: ProjectStatus }) {
     { color: string; icon: React.ReactNode }
   > = {
     Active: {
-      color: 'text-[#60A5FA]',
+      color: 'text-[#E5C76B]',
       icon: <Clock className="w-3.5 h-3.5 shrink-0" />,
     },
     'In Review': {
@@ -127,7 +127,7 @@ export function ProjectStatusLabel({ status }: { status: ProjectStatus }) {
       icon: <Eye className="w-3.5 h-3.5 shrink-0" />,
     },
     Planning: {
-      color: 'text-[#9E8FF5]',
+      color: 'text-[#F0D57A]',
       icon: <Sparkles className="w-3.5 h-3.5 shrink-0" />,
     },
     Completed: {
@@ -146,11 +146,11 @@ export function ProjectStatusLabel({ status }: { status: ProjectStatus }) {
 
 export function RequestStatusLabel({ status }: { status: RequestStatus }) {
   const colorMap: Record<RequestStatus, string> = {
-    Draft: 'text-[#A1A1AA]',
-    Submitted: 'text-[#D4D4D8]',
+    Draft: 'text-[#A8A294]',
+    Submitted: 'text-[#E4E2DC]',
     'Under Review': 'text-[#FBBF24]',
-    Scoped: 'text-[#60A5FA]',
-    Quoted: 'text-[#A78BFA]',
+    Scoped: 'text-[#E5C76B]',
+    Quoted: 'text-[#F0D57A]',
     'Revision Requested': 'text-[#FBBF24]',
     Accepted: 'text-[#10B981]',
     Scheduled: 'text-[#34D399]',
@@ -169,7 +169,7 @@ export function RequestStatusLabel({ status }: { status: RequestStatus }) {
 
 export function TicketPriorityLabel({ priority }: { priority: TicketPriority }) {
   const colorMap: Record<TicketPriority, string> = {
-    Standard: 'text-[#9AA0B2]',
+    Standard: 'text-[#A8A294]',
     High: 'text-[#FBBF24]',
     Critical: 'text-[#F87171]',
   };
@@ -183,8 +183,8 @@ export function TicketPriorityLabel({ priority }: { priority: TicketPriority }) 
 
 export function TicketStatusLabel({ status }: { status: TicketStatus }) {
   const colorMap: Record<TicketStatus, string> = {
-    Open: 'text-[#9E8FF5]',
-    'In Progress': 'text-[#60A5FA]',
+    Open: 'text-[#F0D57A]',
+    'In Progress': 'text-[#E5C76B]',
     Resolved: 'text-[#34D399]',
   };
   return (
@@ -205,7 +205,7 @@ export function SkeletonCardList({ count = 3 }: { count?: number }) {
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
-          className="rounded-2xl bg-[#151821] border border-white/[0.06] p-4 space-y-3"
+          className="rounded-2xl bg-[#141414] border border-white/[0.06] p-4 space-y-3"
         >
           <div className="h-3 w-24 rounded skeleton-shimmer" />
           <div className="h-4 w-3/4 rounded skeleton-shimmer" />
@@ -229,19 +229,19 @@ export function EmptyStateView({
   onAction?: () => void;
 }) {
   return (
-    <div className="rounded-2xl bg-[#17171A] border border-[#27272A] px-6 py-10 text-center flex flex-col items-center animate-vex-fade">
-      <div className="w-11 h-11 rounded-full bg-white/[0.05] flex items-center justify-center text-[#A1A1AA] mb-4">
+    <div className="rounded-2xl bg-[#141414] border border-[#2B2820] px-6 py-10 text-center flex flex-col items-center animate-vex-fade">
+      <div className="w-11 h-11 rounded-full bg-white/[0.05] flex items-center justify-center text-[#A8A294] mb-4">
         <Inbox className="w-5 h-5" />
       </div>
-      <h3 className="text-[15px] font-semibold text-[#FAFAFA] mb-1.5">{title}</h3>
-      <p className="text-xs leading-relaxed text-[#A1A1AA] max-w-[260px] mb-5">
+      <h3 className="text-[15px] font-semibold text-[#FFFFFF] mb-1.5">{title}</h3>
+      <p className="text-xs leading-relaxed text-[#A8A294] max-w-[260px] mb-5">
         {description}
       </p>
       {actionLabel && onAction && (
         <button
           type="button"
           onClick={onAction}
-          className="min-h-[44px] px-5 rounded-xl bg-[#7C3AED] text-white text-sm font-medium hover:bg-[#6D28D9] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+          className="min-h-[44px] px-5 rounded-xl bg-[#D4AF37] text-[#050505] text-sm font-medium hover:bg-[#B8962E] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
         >
           {actionLabel}
         </button>
@@ -261,20 +261,20 @@ export function ErrorStateView({
 }) {
   return (
     <div
-      className="rounded-2xl bg-[#17171A] border border-[#F87171]/25 px-6 py-9 text-center flex flex-col items-center animate-vex-fade"
+      className="rounded-2xl bg-[#141414] border border-[#F87171]/25 px-6 py-9 text-center flex flex-col items-center animate-vex-fade"
       role="alert"
     >
       <div className="w-11 h-11 rounded-full bg-[#F87171]/10 flex items-center justify-center text-[#F87171] mb-4">
         <AlertCircle className="w-5 h-5" />
       </div>
-      <h3 className="text-[15px] font-semibold text-[#FAFAFA] mb-1.5">{title}</h3>
-      <p className="text-xs leading-relaxed text-[#A1A1AA] max-w-[270px] mb-5">
+      <h3 className="text-[15px] font-semibold text-[#FFFFFF] mb-1.5">{title}</h3>
+      <p className="text-xs leading-relaxed text-[#A8A294] max-w-[270px] mb-5">
         {description}
       </p>
       <button
         type="button"
         onClick={onRetry}
-        className="min-h-[44px] px-5 rounded-xl bg-[#1F1F23] border border-[#27272A] text-[#FAFAFA] text-sm font-medium hover:border-white/[0.2] active:scale-[0.98] transition-all inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+        className="min-h-[44px] px-5 rounded-xl bg-[#1C1C1A] border border-[#2B2820] text-[#FFFFFF] text-sm font-medium hover:border-white/[0.2] active:scale-[0.98] transition-all inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
       >
         <RefreshCw className="w-4 h-4" />
         <span>Try again</span>

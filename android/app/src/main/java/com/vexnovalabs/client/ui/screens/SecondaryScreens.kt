@@ -341,9 +341,10 @@ fun TicketConversationScreen(
                     color = if (msg.isFromCustomer) BrandViolet else SurfaceElevated
                 ) {
                     Column(Modifier.padding(12.dp)) {
-                        Text("${msg.senderName} · ${msg.sentAt}", style = MaterialTheme.typography.labelMedium, color = InkPrimary.copy(alpha = 0.75f))
+                        val bubbleText = if (msg.isFromCustomer) Obsidian else InkPrimary
+                        Text("${msg.senderName} · ${msg.sentAt}", style = MaterialTheme.typography.labelMedium, color = bubbleText.copy(alpha = 0.75f))
                         Spacer(Modifier.height(4.dp))
-                        Text(msg.body, style = MaterialTheme.typography.bodyMedium, color = InkPrimary)
+                        Text(msg.body, style = MaterialTheme.typography.bodyMedium, color = bubbleText)
                     }
                 }
             }

@@ -24,20 +24,20 @@ import {
 type FilterTab = 'All' | 'Unread' | 'Project' | 'Request' | 'Support' | 'Billing';
 
 function CategoryIcon({ category }: { category: NotificationCategory }) {
-  const cls = 'w-4 h-4 text-[#A78BFA] shrink-0';
+  const cls = 'w-4 h-4 text-[#F0D57A] shrink-0';
   switch (category) {
     case 'Project':
       return <FolderKanban className={cls} />;
     case 'Request':
       return <FileText className={cls} />;
     case 'Support':
-      return <LifeBuoy className="w-4 h-4 text-[#60A5FA] shrink-0" />;
+      return <LifeBuoy className="w-4 h-4 text-[#E5C76B] shrink-0" />;
     case 'Billing':
       return <Receipt className="w-4 h-4 text-[#10B981] shrink-0" />;
     case 'Team':
-      return <Users className="w-4 h-4 text-[#A78BFA] shrink-0" />;
+      return <Users className="w-4 h-4 text-[#F0D57A] shrink-0" />;
     case 'Account':
-      return <User className="w-4 h-4 text-[#D4D4D8] shrink-0" />;
+      return <User className="w-4 h-4 text-[#E4E2DC] shrink-0" />;
   }
 }
 
@@ -79,7 +79,7 @@ export function NotificationsScreen({
         <button
           type="button"
           onClick={onBack}
-          className="min-h-[44px] -ml-2 px-2 flex items-center gap-1.5 text-sm font-medium text-[#D4D4D8] hover:text-white cursor-pointer"
+          className="min-h-[44px] -ml-2 px-2 flex items-center gap-1.5 text-sm font-medium text-[#E4E2DC] hover:text-white cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back</span>
@@ -90,7 +90,7 @@ export function NotificationsScreen({
             type="button"
             onClick={onOpenPreferences}
             aria-label="Notification preferences"
-            className="min-w-[40px] min-h-[40px] rounded-xl text-[#D4D4D8] hover:bg-white/[0.06] flex items-center justify-center cursor-pointer"
+            className="min-w-[40px] min-h-[40px] rounded-xl text-[#E4E2DC] hover:bg-white/[0.06] flex items-center justify-center cursor-pointer"
           >
             <SlidersHorizontal className="w-4 h-4" />
           </button>
@@ -98,7 +98,7 @@ export function NotificationsScreen({
             <button
               type="button"
               onClick={onMarkAllRead}
-              className="min-h-[40px] px-2.5 rounded-xl text-xs font-medium text-[#A78BFA] hover:bg-white/[0.04] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="min-h-[40px] px-2.5 rounded-xl text-xs font-medium text-[#F0D57A] hover:bg-white/[0.04] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <CheckCheck className="w-4 h-4" />
               <span>Mark all</span>
@@ -108,10 +108,10 @@ export function NotificationsScreen({
       </div>
 
       <div>
-        <h1 className="font-display text-[24px] font-semibold text-[#FAFAFA] tracking-[-0.02em]">
+        <h1 className="font-display text-[24px] font-semibold text-[#FFFFFF] tracking-[-0.02em]">
           Notifications
         </h1>
-        <p className="text-xs text-[#A1A1AA] mt-1 tabular-nums">
+        <p className="text-xs text-[#A8A294] mt-1 tabular-nums">
           {unreadCount > 0
             ? `${unreadCount} unread update${unreadCount === 1 ? '' : 's'}`
             : 'All caught up'}
@@ -121,7 +121,7 @@ export function NotificationsScreen({
       <div
         role="tablist"
         aria-label="Filter notifications"
-        className="flex items-center gap-1 p-1 rounded-xl bg-[#17171A] border border-[#27272A] overflow-x-auto"
+        className="flex items-center gap-1 p-1 rounded-xl bg-[#141414] border border-[#2B2820] overflow-x-auto"
       >
         {filterTabs.map((t) => {
           const active = filter === t;
@@ -134,8 +134,8 @@ export function NotificationsScreen({
               onClick={() => setFilter(t)}
               className={`min-h-[34px] px-2.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 active
-                  ? 'bg-[#7C3AED] text-white'
-                  : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+                  ? 'bg-[#D4AF37] text-[#050505]'
+                  : 'text-[#A8A294] hover:text-[#FFFFFF]'
               }`}
             >
               {t}
@@ -165,10 +165,10 @@ export function NotificationsScreen({
       )}
 
       {viewState === 'default' && filtered.length > 0 && (
-        <div className="divide-y divide-[#27272A] border-t border-b border-[#27272A]">
+        <div className="divide-y divide-[#2B2820] border-t border-b border-[#2B2820]">
           {filtered.map((item) => (
             <div key={item.id} className="py-3.5 flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#17171A] border border-[#27272A] flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-9 h-9 rounded-xl bg-[#141414] border border-[#2B2820] flex items-center justify-center shrink-0 mt-0.5">
                 <CategoryIcon category={item.category} />
               </div>
               <div className="min-w-0 flex-1 space-y-1">
@@ -181,30 +181,30 @@ export function NotificationsScreen({
                     <p
                       className={`text-[13px] leading-snug ${
                         item.isRead
-                          ? 'text-[#A1A1AA] font-medium'
-                          : 'text-[#FAFAFA] font-semibold'
+                          ? 'text-[#A8A294] font-medium'
+                          : 'text-[#FFFFFF] font-semibold'
                       }`}
                     >
                       {item.title}
                     </p>
                     {!item.isRead && (
-                      <span className="text-[10.5px] font-medium text-[#A78BFA] shrink-0">
+                      <span className="text-[10.5px] font-medium text-[#F0D57A] shrink-0">
                         New
                       </span>
                     )}
                   </div>
-                  <p className="text-xs leading-relaxed text-[#A1A1AA]">
+                  <p className="text-xs leading-relaxed text-[#A8A294]">
                     {item.body}
                   </p>
                 </button>
                 <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <p className="text-[11px] text-[#71717A] tabular-nums">
+                  <p className="text-[11px] text-[#7A7568] tabular-nums">
                     {item.category} · {item.timestamp}
                   </p>
                   <button
                     type="button"
                     onClick={() => onToggleRead(item.id)}
-                    className="text-[11px] font-medium text-[#60A5FA] hover:underline cursor-pointer whitespace-nowrap"
+                    className="text-[11px] font-medium text-[#E5C76B] hover:underline cursor-pointer whitespace-nowrap"
                   >
                     Mark {item.isRead ? 'unread' : 'read'}
                   </button>

@@ -221,10 +221,10 @@ export function RequestsScreen({
   return (
     <div className="px-5 pt-5 pb-6 space-y-5 animate-vex-fade">
       <div>
-        <h1 className="font-display text-[24px] font-semibold text-[#FAFAFA] tracking-[-0.02em]">
+        <h1 className="font-display text-[24px] font-semibold text-[#FFFFFF] tracking-[-0.02em]">
           Requests
         </h1>
-        <p className="text-xs text-[#A1A1AA] mt-1">
+        <p className="text-xs text-[#A8A294] mt-1">
           Save drafts, submit enquiries, review quotes, and request revisions.
         </p>
       </div>
@@ -232,7 +232,7 @@ export function RequestsScreen({
       <SampleDataBanner compact />
 
       <div
-        className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#17171A] border border-[#27272A]"
+        className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#141414] border border-[#2B2820]"
         role="tablist"
         aria-label="Service requests view"
       >
@@ -247,8 +247,8 @@ export function RequestsScreen({
           }}
           className={`min-h-[40px] rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
             tab === 'history'
-              ? 'bg-[#7C3AED] text-white'
-              : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+              ? 'bg-[#D4AF37] text-[#050505]'
+              : 'text-[#A8A294] hover:text-[#FFFFFF]'
           }`}
         >
           History ({requests.length})
@@ -264,8 +264,8 @@ export function RequestsScreen({
           }}
           className={`min-h-[40px] rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
             tab === 'drafts'
-              ? 'bg-[#7C3AED] text-white'
-              : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+              ? 'bg-[#D4AF37] text-[#050505]'
+              : 'text-[#A8A294] hover:text-[#FFFFFF]'
           }`}
         >
           Drafts ({drafts.length})
@@ -280,8 +280,8 @@ export function RequestsScreen({
           }}
           className={`min-h-[40px] rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
             tab === 'new'
-              ? 'bg-[#7C3AED] text-white'
-              : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+              ? 'bg-[#D4AF37] text-[#050505]'
+              : 'text-[#A8A294] hover:text-[#FFFFFF]'
           }`}
         >
           New request
@@ -319,20 +319,20 @@ export function RequestsScreen({
                 return (
                   <div
                     key={req.id}
-                    className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-3"
+                    className="rounded-2xl bg-[#141414] border border-[#2B2820] p-4 space-y-3"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="font-mono text-[11px] text-[#A1A1AA] tabular-nums">
+                      <span className="font-mono text-[11px] text-[#A8A294] tabular-nums">
                         {req.referenceCode} · {req.updatedAt}
                       </span>
                       <RequestStatusLabel status={req.status} />
                     </div>
 
                     <div>
-                      <h2 className="font-display text-[15px] font-semibold text-[#FAFAFA] leading-snug">
+                      <h2 className="font-display text-[15px] font-semibold text-[#FFFFFF] leading-snug">
                         {req.projectTitle}
                       </h2>
-                      <p className="text-[11px] text-[#A78BFA] mt-0.5">
+                      <p className="text-[11px] text-[#F0D57A] mt-0.5">
                         {req.divisionName} · {req.timeline}
                       </p>
                     </div>
@@ -345,12 +345,12 @@ export function RequestsScreen({
                           <div key={label} className="space-y-1">
                             <div
                               className={`h-1 rounded-full ${
-                                reached ? 'bg-[#7C3AED]' : 'bg-white/[0.1]'
+                                reached ? 'bg-[#D4AF37]' : 'bg-white/[0.1]'
                               }`}
                             />
                             <p
                               className={`text-[10px] truncate ${
-                                reached ? 'text-[#D4D4D8] font-medium' : 'text-[#71717A]'
+                                reached ? 'text-[#E4E2DC] font-medium' : 'text-[#7A7568]'
                               }`}
                             >
                               {label}
@@ -360,40 +360,40 @@ export function RequestsScreen({
                       })}
                     </div>
 
-                    <p className="text-xs leading-relaxed text-[#A1A1AA]">
+                    <p className="text-xs leading-relaxed text-[#A8A294]">
                       {req.description}
                     </p>
 
                     {req.requirements.length > 0 && (
-                      <p className="text-[11px] text-[#D4D4D8]">
+                      <p className="text-[11px] text-[#E4E2DC]">
                         Scope: {req.requirements.join(' · ')}
                       </p>
                     )}
 
                     {/* Linked Quotation & Proposal Controls */}
                     {linkedQuote && (
-                      <div className="rounded-xl bg-[#121214] border border-[#27272A] p-3 space-y-2.5">
+                      <div className="rounded-xl bg-[#0D0D0D] border border-[#2B2820] p-3 space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <div>
-                            <p className="font-mono text-[11px] text-[#A78BFA] tabular-nums">
+                            <p className="font-mono text-[11px] text-[#F0D57A] tabular-nums">
                               Proposal {linkedQuote.referenceCode} · {linkedQuote.status}
                             </p>
-                            <p className="text-sm font-semibold text-[#FAFAFA] tabular-nums">
+                            <p className="text-sm font-semibold text-[#FFFFFF] tabular-nums">
                               {formatKes(linkedQuote.totalKes)}
                             </p>
                           </div>
                           <button
                             type="button"
                             onClick={onOpenBillingQuotes}
-                            className="text-[11px] font-medium text-[#60A5FA] hover:underline cursor-pointer whitespace-nowrap"
+                            className="text-[11px] font-medium text-[#E5C76B] hover:underline cursor-pointer whitespace-nowrap"
                           >
                             View quote
                           </button>
                         </div>
 
                         {linkedQuote.revisionHistory.length > 0 && (
-                          <div className="pt-1 border-t border-[#27272A] space-y-1">
-                            <p className="text-[10.5px] font-medium text-[#A1A1AA]">
+                          <div className="pt-1 border-t border-[#2B2820] space-y-1">
+                            <p className="text-[10.5px] font-medium text-[#A8A294]">
                               Revision history ({linkedQuote.revisionHistory.length})
                             </p>
                             {linkedQuote.revisionHistory.slice(0, 2).map((rev) => (
@@ -413,7 +413,7 @@ export function RequestsScreen({
                             <button
                               type="button"
                               onClick={() => onAcceptQuote(linkedQuote.id)}
-                              className="min-h-[38px] px-2 rounded-lg bg-[#10B981] text-[#0A0A0A] text-[11px] font-semibold hover:bg-[#34D399] cursor-pointer whitespace-nowrap"
+                              className="min-h-[38px] px-2 rounded-lg bg-[#10B981] text-[#050505] text-[11px] font-semibold hover:bg-[#34D399] cursor-pointer whitespace-nowrap"
                             >
                               Accept
                             </button>
@@ -423,7 +423,7 @@ export function RequestsScreen({
                                 setModalQuote({ quote: linkedQuote, mode: 'revise' });
                                 setModalNote('');
                               }}
-                              className="min-h-[38px] px-2 rounded-lg bg-[#17171A] border border-[#27272A] text-[#FAFAFA] text-[11px] font-medium hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+                              className="min-h-[38px] px-2 rounded-lg bg-[#141414] border border-[#2B2820] text-[#FFFFFF] text-[11px] font-medium hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
                             >
                               Revise
                             </button>
@@ -433,7 +433,7 @@ export function RequestsScreen({
                                 setModalQuote({ quote: linkedQuote, mode: 'decline' });
                                 setModalNote('');
                               }}
-                              className="min-h-[38px] px-2 rounded-lg bg-[#17171A] border border-[#27272A] text-[#FCA5A5] text-[11px] font-medium hover:border-[#F87171]/40 cursor-pointer whitespace-nowrap"
+                              className="min-h-[38px] px-2 rounded-lg bg-[#141414] border border-[#2B2820] text-[#FCA5A5] text-[11px] font-medium hover:border-[#F87171]/40 cursor-pointer whitespace-nowrap"
                             >
                               Decline
                             </button>
@@ -486,38 +486,38 @@ export function RequestsScreen({
               return (
                 <div
                   key={draft.id}
-                  className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-2.5"
+                  className="rounded-2xl bg-[#141414] border border-[#2B2820] p-4 space-y-2.5"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-[11px] text-[#A1A1AA]">
+                    <span className="text-[11px] text-[#A8A294]">
                       Draft · {draft.savedAt}
                     </span>
                     <button
                       type="button"
                       onClick={() => onDeleteDraft(draft.id)}
                       aria-label={`Delete draft ${draft.projectTitle}`}
-                      className="min-w-[34px] min-h-[34px] -mt-1 -mr-1 rounded-lg flex items-center justify-center text-[#A1A1AA] hover:text-[#F87171] hover:bg-[#F87171]/10 cursor-pointer"
+                      className="min-w-[34px] min-h-[34px] -mt-1 -mr-1 rounded-lg flex items-center justify-center text-[#A8A294] hover:text-[#F87171] hover:bg-[#F87171]/10 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <h2 className="text-[15px] font-semibold text-[#FAFAFA]">
+                  <h2 className="text-[15px] font-semibold text-[#FFFFFF]">
                     {draft.projectTitle}
                   </h2>
-                  <p className="text-[11px] text-[#A78BFA]">
+                  <p className="text-[11px] text-[#F0D57A]">
                     {div?.shortTitle ?? 'VEXNOVA LABS'} · {draft.timeline}
                   </p>
                   {draft.description && (
-                    <p className="text-xs text-[#A1A1AA] line-clamp-2">
+                    <p className="text-xs text-[#A8A294] line-clamp-2">
                       {draft.description}
                     </p>
                   )}
                   <button
                     type="button"
                     onClick={() => handleResumeDraft(draft)}
-                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#121214] border border-[#27272A] text-xs font-medium text-[#FAFAFA] inline-flex items-center justify-center gap-1.5 hover:border-white/[0.2] cursor-pointer"
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 hover:border-white/[0.2] cursor-pointer"
                   >
-                    <FileEdit className="w-3.5 h-3.5 text-[#A78BFA]" />
+                    <FileEdit className="w-3.5 h-3.5 text-[#F0D57A]" />
                     <span>Edit & submit draft</span>
                   </button>
                 </div>
@@ -537,7 +537,7 @@ export function RequestsScreen({
                 <p className="text-xs font-semibold text-[#10B981]">
                   Request {createdRef} submitted
                 </p>
-                <p className="text-[11px] text-[#D4D4D8] leading-relaxed">
+                <p className="text-[11px] text-[#E4E2DC] leading-relaxed">
                   Saved in local preview history. Follow progress or review quotes anytime.
                 </p>
               </div>
@@ -545,7 +545,7 @@ export function RequestsScreen({
           )}
 
           {draftSavedMsg && (
-            <div className="rounded-2xl bg-[#7C3AED]/15 border border-[#7C3AED]/30 p-3.5 flex items-start justify-between gap-2 text-xs text-[#E9D5FF]">
+            <div className="rounded-2xl bg-[#D4AF37]/15 border border-[#D4AF37]/30 p-3.5 flex items-start justify-between gap-2 text-xs text-[#F8E9B0]">
               <span>{draftSavedMsg}</span>
               <button
                 type="button"
@@ -558,7 +558,7 @@ export function RequestsScreen({
           )}
 
           {editingDraftId && (
-            <div className="flex items-center justify-between text-[11px] text-[#A78BFA]">
+            <div className="flex items-center justify-between text-[11px] text-[#F0D57A]">
               <span>Editing saved draft</span>
               <button
                 type="button"
@@ -573,7 +573,7 @@ export function RequestsScreen({
           <div>
             <label
               htmlFor="req-division"
-              className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
+              className="block text-xs font-medium text-[#E4E2DC] mb-1.5"
             >
               VEXNOVA LABS division
             </label>
@@ -581,10 +581,10 @@ export function RequestsScreen({
               id="req-division"
               value={divisionId}
               onChange={(e) => setDivisionId(e.target.value as ServiceDivisionId)}
-              className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] text-[13px] focus:outline-none focus:border-[#7C3AED]"
+              className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] text-[13px] focus:outline-none focus:border-[#D4AF37]"
             >
               {divisions.map((div) => (
-                <option key={div.id} value={div.id} className="bg-[#121214]">
+                <option key={div.id} value={div.id} className="bg-[#0D0D0D]">
                   {div.indexNumber}. {div.shortTitle}
                 </option>
               ))}
@@ -594,7 +594,7 @@ export function RequestsScreen({
           <div>
             <label
               htmlFor="req-title"
-              className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
+              className="block text-xs font-medium text-[#E4E2DC] mb-1.5"
             >
               Project title
             </label>
@@ -604,14 +604,14 @@ export function RequestsScreen({
               value={projectTitle}
               onChange={(e) => setProjectTitle(e.target.value)}
               placeholder="e.g. Customer Portal Phase 2"
-              className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] placeholder-[#71717A] text-[13px] focus:outline-none focus:border-[#7C3AED]"
+              className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] placeholder-[#7A7568] text-[13px] focus:outline-none focus:border-[#D4AF37]"
             />
           </div>
 
           <div>
             <label
               htmlFor="req-desc"
-              className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
+              className="block text-xs font-medium text-[#E4E2DC] mb-1.5"
             >
               Description & business objective
             </label>
@@ -621,14 +621,14 @@ export function RequestsScreen({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Outline the workflow, users, and outcome you want delivered."
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] placeholder-[#71717A] text-[13px] leading-relaxed focus:outline-none focus:border-[#7C3AED] resize-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] placeholder-[#7A7568] text-[13px] leading-relaxed focus:outline-none focus:border-[#D4AF37] resize-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="req-timeline"
-              className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
+              className="block text-xs font-medium text-[#E4E2DC] mb-1.5"
             >
               Preferred timeline
             </label>
@@ -638,14 +638,14 @@ export function RequestsScreen({
               value={timeline}
               onChange={(e) => setTimeline(e.target.value)}
               placeholder="e.g. 6–8 weeks or Q2 2027"
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] placeholder-[#71717A] text-[13px] focus:outline-none focus:border-[#7C3AED]"
+              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] placeholder-[#7A7568] text-[13px] focus:outline-none focus:border-[#D4AF37]"
             />
           </div>
 
           <div>
             <label
               htmlFor="req-item"
-              className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
+              className="block text-xs font-medium text-[#E4E2DC] mb-1.5"
             >
               Key requirements
             </label>
@@ -662,23 +662,23 @@ export function RequestsScreen({
                   }
                 }}
                 placeholder="Add requirement..."
-                className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] placeholder-[#71717A] text-[13px] focus:outline-none focus:border-[#7C3AED]"
+                className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] placeholder-[#7A7568] text-[13px] focus:outline-none focus:border-[#D4AF37]"
               />
               <button
                 type="button"
                 onClick={handleAddRequirement}
                 aria-label="Add requirement"
-                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#17171A] border border-[#27272A] flex items-center justify-center text-[#FAFAFA] hover:border-white/[0.2] cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#141414] border border-[#2B2820] flex items-center justify-center text-[#FFFFFF] hover:border-white/[0.2] cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
               </button>
             </div>
             {requirements.length > 0 && (
-              <div className="mt-2 divide-y divide-[#27272A] border-t border-b border-[#27272A]">
+              <div className="mt-2 divide-y divide-[#2B2820] border-t border-b border-[#2B2820]">
                 {requirements.map((item) => (
                   <div
                     key={item}
-                    className="py-2 flex items-center justify-between gap-2 text-xs text-[#D4D4D8]"
+                    className="py-2 flex items-center justify-between gap-2 text-xs text-[#E4E2DC]"
                   >
                     <span>{item}</span>
                     <button
@@ -687,7 +687,7 @@ export function RequestsScreen({
                         setRequirements((prev) => prev.filter((r) => r !== item))
                       }
                       aria-label={`Remove ${item}`}
-                      className="text-[#A1A1AA] hover:text-[#F87171] cursor-pointer p-1"
+                      className="text-[#A8A294] hover:text-[#F87171] cursor-pointer p-1"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -721,15 +721,15 @@ export function RequestsScreen({
             <button
               type="button"
               onClick={handleSaveAsDraft}
-              className="min-h-[48px] px-4 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+              className="min-h-[48px] px-4 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
             >
-              <Save className="w-4 h-4 text-[#A78BFA]" />
+              <Save className="w-4 h-4 text-[#F0D57A]" />
               <span>Save draft</span>
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="min-h-[48px] px-4 rounded-xl bg-[#7C3AED] text-white text-sm font-medium flex items-center justify-center gap-2 hover:bg-[#6D28D9] cursor-pointer disabled:opacity-70"
+              className="min-h-[48px] px-4 rounded-xl bg-[#D4AF37] text-[#050505] text-sm font-medium flex items-center justify-center gap-2 hover:bg-[#B8962E] cursor-pointer disabled:opacity-70"
             >
               {submitting ? (
                 <>
@@ -747,10 +747,10 @@ export function RequestsScreen({
       {/* Proposal Revision / Decline Modal */}
       {modalQuote && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#121214] border border-[#27272A] p-5 space-y-4 animate-vex-sheet">
+          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-sheet">
             <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-[17px] font-semibold text-[#FAFAFA]">
+              <h2 className="font-display text-[17px] font-semibold text-[#FFFFFF]">
                 {modalQuote.mode === 'revise'
                   ? `Request revision · ${modalQuote.quote.referenceCode}`
                   : `Decline ${modalQuote.quote.referenceCode}`}
@@ -759,12 +759,12 @@ export function RequestsScreen({
                 type="button"
                 onClick={() => setModalQuote(null)}
                 aria-label="Close"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A1A1AA] hover:bg-white/[0.06] cursor-pointer"
+                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-[#A1A1AA]">
+            <p className="text-xs text-[#A8A294]">
               {modalQuote.mode === 'revise'
                 ? 'Your note stays attached to this quote’s revision history so prior terms are preserved.'
                 : 'Optionally share a short reason for declining this proposal.'}
@@ -778,7 +778,7 @@ export function RequestsScreen({
                   ? 'e.g. Split into two milestones or adjust scope...'
                   : 'Optional note...'
               }
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[13px] text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#7C3AED] resize-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[13px] text-[#FFFFFF] placeholder-[#7A7568] focus:outline-none focus:border-[#D4AF37] resize-none"
             />
             <button
               type="button"
@@ -793,8 +793,8 @@ export function RequestsScreen({
               }}
               className={`w-full min-h-[46px] rounded-xl text-sm font-medium cursor-pointer disabled:opacity-50 ${
                 modalQuote.mode === 'revise'
-                  ? 'bg-[#7C3AED] text-white hover:bg-[#6D28D9]'
-                  : 'bg-[#F87171] text-[#0A0A0A] hover:bg-[#FCA5A5]'
+                  ? 'bg-[#D4AF37] text-[#050505] hover:bg-[#B8962E]'
+                  : 'bg-[#F87171] text-[#050505] hover:bg-[#FCA5A5]'
               }`}
             >
               {modalQuote.mode === 'revise' ? 'Send revision note' : 'Decline proposal'}

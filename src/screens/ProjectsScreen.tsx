@@ -66,10 +66,10 @@ export function ProjectsScreen({
   return (
     <div className="px-5 pt-5 pb-6 space-y-5 animate-vex-fade">
       <div>
-        <h1 className="font-display text-[24px] font-semibold text-[#FAFAFA] tracking-[-0.02em]">
+        <h1 className="font-display text-[24px] font-semibold text-[#FFFFFF] tracking-[-0.02em]">
           Projects
         </h1>
-        <p className="text-xs text-[#A1A1AA] mt-1">
+        <p className="text-xs text-[#A8A294] mt-1">
           Tasks, milestones, discussions, deliverables, and project files.
         </p>
       </div>
@@ -77,7 +77,7 @@ export function ProjectsScreen({
       <SampleDataBanner compact />
 
       <div
-        className="flex items-center gap-1 p-1 rounded-xl bg-[#17171A] border border-[#27272A] overflow-x-auto"
+        className="flex items-center gap-1 p-1 rounded-xl bg-[#141414] border border-[#2B2820] overflow-x-auto"
         role="tablist"
         aria-label="Filter projects by status"
       >
@@ -92,8 +92,8 @@ export function ProjectsScreen({
               onClick={() => setFilter(tab)}
               className={`min-h-[38px] px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 active
-                  ? 'bg-[#7C3AED] text-white'
-                  : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+                  ? 'bg-[#D4AF37] text-[#050505]'
+                  : 'text-[#A8A294] hover:text-[#FFFFFF]'
               }`}
             >
               {tab}
@@ -148,18 +148,18 @@ export function ProjectsScreen({
                 key={project.id}
                 type="button"
                 onClick={() => onSelectProject(project.id)}
-                className="w-full rounded-2xl bg-[#17171A] border border-[#27272A] p-4 text-left hover:border-white/[0.18] transition-all cursor-pointer space-y-3.5"
+                className="w-full rounded-2xl bg-[#141414] border border-[#2B2820] p-4 text-left hover:border-white/[0.18] transition-all cursor-pointer space-y-3.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-mono text-[11px] text-[#A1A1AA] tabular-nums mb-1">
+                    <p className="font-mono text-[11px] text-[#A8A294] tabular-nums mb-1">
                       {project.code} · {project.targetWindow}
                     </p>
-                    <h2 className="font-display text-[16px] font-semibold text-[#FAFAFA] leading-snug">
+                    <h2 className="font-display text-[16px] font-semibold text-[#FFFFFF] leading-snug">
                       {project.title}
                     </h2>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-[#A1A1AA] shrink-0 mt-1" />
+                  <ChevronRight className="w-4 h-4 text-[#A8A294] shrink-0 mt-1" />
                 </div>
 
                 {pendingApprovals > 0 && (
@@ -168,14 +168,14 @@ export function ProjectsScreen({
                   </p>
                 )}
 
-                <p className="text-xs leading-relaxed text-[#A1A1AA] line-clamp-2">
+                <p className="text-xs leading-relaxed text-[#A8A294] line-clamp-2">
                   {project.summary}
                 </p>
 
                 <div className="space-y-2 pt-1">
                   <div className="flex items-center justify-between text-xs gap-2">
                     <ProjectStatusLabel status={project.status} />
-                    <span className="font-mono text-[11px] text-[#D4D4D8] tabular-nums whitespace-nowrap">
+                    <span className="font-mono text-[11px] text-[#E4E2DC] tabular-nums whitespace-nowrap">
                       {doneCount}/{project.milestones.length} milestones
                       {totalSubtasks > 0 ? ` · ${doneSubtasks}/${totalSubtasks} subtasks` : ''}
                       {` · ${project.progressPercent}%`}
@@ -259,12 +259,12 @@ export function ProjectDetailsScreen({
         <button
           type="button"
           onClick={onBack}
-          className="min-h-[44px] -ml-2 px-2 flex items-center gap-1.5 text-sm font-medium text-[#D4D4D8] hover:text-white transition-colors cursor-pointer"
+          className="min-h-[44px] -ml-2 px-2 flex items-center gap-1.5 text-sm font-medium text-[#E4E2DC] hover:text-white transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Projects</span>
         </button>
-        <span className="font-mono text-xs text-[#A1A1AA] tabular-nums">
+        <span className="font-mono text-xs text-[#A8A294] tabular-nums">
           {project.code}
         </span>
       </div>
@@ -272,17 +272,17 @@ export function ProjectDetailsScreen({
       {/* Overview Header */}
       <section className="space-y-3">
         <ProjectStatusLabel status={project.status} />
-        <h1 className="font-display text-[22px] leading-[1.2] font-semibold text-[#FAFAFA] tracking-[-0.02em]">
+        <h1 className="font-display text-[22px] leading-[1.2] font-semibold text-[#FFFFFF] tracking-[-0.02em]">
           {project.title}
         </h1>
-        <p className="text-[13px] leading-relaxed text-[#A1A1AA]">
+        <p className="text-[13px] leading-relaxed text-[#A8A294]">
           {project.summary}
         </p>
 
         <div className="space-y-2 pt-1">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-[#A1A1AA]">Delivery progress</span>
-            <span className="font-mono text-[#FAFAFA] tabular-nums">
+            <span className="text-[#A8A294]">Delivery progress</span>
+            <span className="font-mono text-[#FFFFFF] tabular-nums">
               {project.progressPercent}%
             </span>
           </div>
@@ -296,7 +296,7 @@ export function ProjectDetailsScreen({
           <button
             type="button"
             onClick={() => onOpenBookMeeting(project)}
-            className="min-h-[42px] px-3 rounded-xl bg-[#7C3AED] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:bg-[#6D28D9] cursor-pointer whitespace-nowrap"
+            className="min-h-[42px] px-3 rounded-xl bg-[#D4AF37] text-[#050505] text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:bg-[#B8962E] cursor-pointer whitespace-nowrap"
           >
             <Calendar className="w-3.5 h-3.5" />
             <span>Book lead</span>
@@ -314,7 +314,7 @@ export function ProjectDetailsScreen({
       <div
         role="tablist"
         aria-label="Project workspace sections"
-        className="flex items-center gap-1 p-1 rounded-xl bg-[#17171A] border border-[#27272A] overflow-x-auto"
+        className="flex items-center gap-1 p-1 rounded-xl bg-[#141414] border border-[#2B2820] overflow-x-auto"
       >
         {sectionTabs.map((t) => {
           const active = section === t.id;
@@ -327,8 +327,8 @@ export function ProjectDetailsScreen({
               onClick={() => setSection(t.id)}
               className={`min-h-[36px] px-2.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 active
-                  ? 'bg-[#7C3AED] text-white'
-                  : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+                  ? 'bg-[#D4AF37] text-[#050505]'
+                  : 'text-[#A8A294] hover:text-[#FFFFFF]'
               }`}
             >
               {t.label}
@@ -340,38 +340,38 @@ export function ProjectDetailsScreen({
       {/* OVERVIEW TAB: Metadata, Milestones, Timeline */}
       {section === 'overview' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-y-3 gap-x-4 pt-1 pb-3 border-b border-[#27272A] text-xs">
+          <div className="grid grid-cols-2 gap-y-3 gap-x-4 pt-1 pb-3 border-b border-[#2B2820] text-xs">
             <div>
-              <p className="text-[#71717A] mb-0.5">Division</p>
-              <p className="text-[#FAFAFA] font-medium leading-snug">
+              <p className="text-[#7A7568] mb-0.5">Division</p>
+              <p className="text-[#FFFFFF] font-medium leading-snug">
                 {project.divisionName}
               </p>
             </div>
             <div>
-              <p className="text-[#71717A] mb-0.5">Target window</p>
-              <p className="text-[#FAFAFA] font-medium tabular-nums">
+              <p className="text-[#7A7568] mb-0.5">Target window</p>
+              <p className="text-[#FFFFFF] font-medium tabular-nums">
                 {project.targetWindow}
               </p>
             </div>
             <div>
-              <p className="text-[#71717A] mb-0.5">Lead contact</p>
-              <p className="text-[#FAFAFA] font-medium">{project.leadContact}</p>
+              <p className="text-[#7A7568] mb-0.5">Lead contact</p>
+              <p className="text-[#FFFFFF] font-medium">{project.leadContact}</p>
             </div>
             <div>
-              <p className="text-[#71717A] mb-0.5">Last update</p>
-              <p className="text-[#FAFAFA] font-medium">{project.updatedLabel}</p>
+              <p className="text-[#7A7568] mb-0.5">Last update</p>
+              <p className="text-[#FFFFFF] font-medium">{project.updatedLabel}</p>
             </div>
           </div>
 
           <section className="space-y-3">
-            <h2 className="font-display text-[16px] font-semibold text-[#FAFAFA]">
+            <h2 className="font-display text-[16px] font-semibold text-[#FFFFFF]">
               Milestones & approvals
             </h2>
             <div className="space-y-3">
               {project.milestones.map((m) => (
                 <div
                   key={m.id}
-                  className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-2.5"
+                  className="rounded-2xl bg-[#141414] border border-[#2B2820] p-4 space-y-2.5"
                 >
                   <div className="flex items-start gap-2.5">
                     {m.state === 'completed' ? (
@@ -381,15 +381,15 @@ export function ProjectDetailsScreen({
                     ) : m.state === 'changes_requested' ? (
                       <AlertCircle className="w-4 h-4 text-[#F87171] shrink-0 mt-0.5" />
                     ) : m.state === 'active' ? (
-                      <Clock className="w-4 h-4 text-[#60A5FA] shrink-0 mt-0.5" />
+                      <Clock className="w-4 h-4 text-[#E5C76B] shrink-0 mt-0.5" />
                     ) : (
-                      <Circle className="w-4 h-4 text-[#52525B] shrink-0 mt-0.5" />
+                      <Circle className="w-4 h-4 text-[#4F4A3D] shrink-0 mt-0.5" />
                     )}
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      <p className="text-[13.5px] font-medium text-[#FAFAFA] leading-snug">
+                      <p className="text-[13.5px] font-medium text-[#FFFFFF] leading-snug">
                         {m.title}
                       </p>
-                      <p className="text-[11px] text-[#A1A1AA] tabular-nums">
+                      <p className="text-[11px] text-[#A8A294] tabular-nums">
                         {m.targetDate} ·{' '}
                         {m.state === 'awaiting_approval'
                           ? 'Awaiting your approval'
@@ -405,7 +405,7 @@ export function ProjectDetailsScreen({
                       </p>
                     </div>
                   </div>
-                  <p className="text-xs leading-relaxed text-[#A1A1AA]">
+                  <p className="text-xs leading-relaxed text-[#A8A294]">
                     {m.summary}
                   </p>
                   {m.changeRequestNote && (
@@ -418,7 +418,7 @@ export function ProjectDetailsScreen({
                       <button
                         type="button"
                         onClick={() => onApproveMilestone(project.id, m.id)}
-                        className="min-h-[42px] px-3 rounded-xl bg-[#10B981] text-[#0A0A0A] text-xs font-semibold hover:bg-[#34D399] cursor-pointer whitespace-nowrap"
+                        className="min-h-[42px] px-3 rounded-xl bg-[#10B981] text-[#050505] text-xs font-semibold hover:bg-[#34D399] cursor-pointer whitespace-nowrap"
                       >
                         Approve milestone
                       </button>
@@ -428,7 +428,7 @@ export function ProjectDetailsScreen({
                           setChangesMilestone(m);
                           setChangeNote('');
                         }}
-                        className="min-h-[42px] px-3 rounded-xl bg-[#121214] border border-[#27272A] text-[#FAFAFA] text-xs font-medium hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+                        className="min-h-[42px] px-3 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-[#FFFFFF] text-xs font-medium hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
                       >
                         Request changes
                       </button>
@@ -449,17 +449,17 @@ export function ProjectDetailsScreen({
           </section>
 
           <section className="space-y-3">
-            <h2 className="font-display text-[16px] font-semibold text-[#FAFAFA]">
+            <h2 className="font-display text-[16px] font-semibold text-[#FFFFFF]">
               Timeline & activity history
             </h2>
-            <div className="divide-y divide-[#27272A] border-t border-b border-[#27272A]">
+            <div className="divide-y divide-[#2B2820] border-t border-b border-[#2B2820]">
               {project.updates.map((upd) => (
                 <div key={upd.id} className="py-3 space-y-1">
-                  <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
-                    <span className="font-medium text-[#D4D4D8]">{upd.author}</span>
+                  <div className="flex items-center justify-between text-[11px] text-[#A8A294]">
+                    <span className="font-medium text-[#E4E2DC]">{upd.author}</span>
                     <span className="tabular-nums">{upd.dateLabel}</span>
                   </div>
-                  <p className="text-[12.5px] leading-relaxed text-[#A1A1AA]">
+                  <p className="text-[12.5px] leading-relaxed text-[#A8A294]">
                     {upd.note}
                   </p>
                 </div>
@@ -471,17 +471,17 @@ export function ProjectDetailsScreen({
             <button
               type="button"
               onClick={() => onOpenSupportForProject(project.id)}
-              className="min-h-[44px] px-3 rounded-xl bg-[#17171A] border border-[#27272A] text-xs font-medium text-[#FAFAFA] inline-flex items-center justify-center gap-1.5 hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
             >
-              <LifeBuoy className="w-3.5 h-3.5 text-[#60A5FA]" />
+              <LifeBuoy className="w-3.5 h-3.5 text-[#E5C76B]" />
               <span>Project support</span>
             </button>
             <button
               type="button"
               onClick={onOpenTeam}
-              className="min-h-[44px] px-3 rounded-xl bg-[#17171A] border border-[#27272A] text-xs font-medium text-[#FAFAFA] inline-flex items-center justify-center gap-1.5 hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
             >
-              <Users className="w-3.5 h-3.5 text-[#A78BFA]" />
+              <Users className="w-3.5 h-3.5 text-[#F0D57A]" />
               <span>Team access</span>
             </button>
           </div>
@@ -506,25 +506,25 @@ export function ProjectDetailsScreen({
               return (
                 <div
                   key={task.id}
-                  className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-3"
+                  className="rounded-2xl bg-[#141414] border border-[#2B2820] p-4 space-y-3"
                 >
                   <div className="space-y-1">
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-[14px] font-semibold text-[#FAFAFA]">
+                      <h3 className="text-[14px] font-semibold text-[#FFFFFF]">
                         {task.title}
                       </h3>
-                      <span className="font-mono text-[11px] text-[#A1A1AA] tabular-nums shrink-0">
+                      <span className="font-mono text-[11px] text-[#A8A294] tabular-nums shrink-0">
                         {done}/{task.subtasks.length}
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#A1A1AA]">
+                    <p className="text-[11px] text-[#A8A294]">
                       {task.assignee} · Due {task.dueDate}
                     </p>
                   </div>
 
                   <ProgressBar percent={pct} accent={pct === 100 ? 'emerald' : 'cobalt'} />
 
-                  <div className="divide-y divide-[#27272A]">
+                  <div className="divide-y divide-[#2B2820]">
                     {task.subtasks.map((sub) => (
                       <button
                         key={sub.id}
@@ -535,13 +535,13 @@ export function ProjectDetailsScreen({
                         {sub.completed ? (
                           <CheckSquare className="w-4 h-4 text-[#10B981] shrink-0" />
                         ) : (
-                          <Square className="w-4 h-4 text-[#71717A] shrink-0" />
+                          <Square className="w-4 h-4 text-[#7A7568] shrink-0" />
                         )}
                         <span
                           className={`text-[13px] ${
                             sub.completed
-                              ? 'text-[#71717A] line-through'
-                              : 'text-[#FAFAFA]'
+                              ? 'text-[#7A7568] line-through'
+                              : 'text-[#FFFFFF]'
                           }`}
                         >
                           {sub.title}
@@ -571,18 +571,18 @@ export function ProjectDetailsScreen({
                   key={c.id}
                   className={`rounded-2xl p-3.5 space-y-1 border ${
                     c.isFromCustomer
-                      ? 'bg-[#7C3AED]/15 border-[#7C3AED]/35'
-                      : 'bg-[#17171A] border-[#27272A]'
+                      ? 'bg-[#D4AF37]/15 border-[#D4AF37]/35'
+                      : 'bg-[#141414] border-[#2B2820]'
                   }`}
                 >
-                  <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
-                    <span className="font-medium text-[#FAFAFA] inline-flex items-center gap-1.5">
-                      <MessageSquare className="w-3 h-3 text-[#A78BFA]" />
+                  <div className="flex items-center justify-between text-[11px] text-[#A8A294]">
+                    <span className="font-medium text-[#FFFFFF] inline-flex items-center gap-1.5">
+                      <MessageSquare className="w-3 h-3 text-[#F0D57A]" />
                       {c.author}
                     </span>
                     <span className="tabular-nums">{c.createdAt}</span>
                   </div>
-                  <p className="text-[13px] leading-relaxed text-[#D4D4D8]">
+                  <p className="text-[13px] leading-relaxed text-[#E4E2DC]">
                     {c.body}
                   </p>
                 </div>
@@ -596,12 +596,12 @@ export function ProjectDetailsScreen({
               value={commentDraft}
               onChange={(e) => setCommentDraft(e.target.value)}
               placeholder={`Add a comment on ${project.code}...`}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[13px] text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#7C3AED] resize-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[13px] text-[#FFFFFF] placeholder-[#7A7568] focus:outline-none focus:border-[#D4AF37] resize-none"
             />
             <button
               type="submit"
               disabled={!commentDraft.trim()}
-              className="w-full min-h-[44px] rounded-xl bg-[#7C3AED] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:bg-[#6D28D9] disabled:opacity-50 cursor-pointer"
+              className="w-full min-h-[44px] rounded-xl bg-[#D4AF37] text-[#050505] text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:bg-[#B8962E] disabled:opacity-50 cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />
               <span>Post comment</span>
@@ -622,11 +622,11 @@ export function ProjectDetailsScreen({
             project.deliverables.map((del) => (
               <div
                 key={del.id}
-                className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-3"
+                className="rounded-2xl bg-[#141414] border border-[#2B2820] p-4 space-y-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-mono text-[11px] text-[#A1A1AA] tabular-nums">
+                    <p className="font-mono text-[11px] text-[#A8A294] tabular-nums">
                       {del.version} · {del.deliveredAt} ·{' '}
                       <span
                         className={
@@ -634,13 +634,13 @@ export function ProjectDetailsScreen({
                             ? 'text-[#10B981]'
                             : del.status === 'Revision Requested'
                             ? 'text-[#FBBF24]'
-                            : 'text-[#60A5FA]'
+                            : 'text-[#E5C76B]'
                         }
                       >
                         {del.status}
                       </span>
                     </p>
-                    <h3 className="text-[14px] font-semibold text-[#FAFAFA] mt-0.5">
+                    <h3 className="text-[14px] font-semibold text-[#FFFFFF] mt-0.5">
                       {del.title}
                     </h3>
                   </div>
@@ -660,13 +660,13 @@ export function ProjectDetailsScreen({
                         downloadContent: del.downloadContent,
                       })
                     }
-                    className="min-w-[40px] min-h-[40px] rounded-xl bg-[#121214] border border-[#27272A] flex items-center justify-center text-[#FAFAFA] hover:border-white/[0.2] cursor-pointer shrink-0"
+                    className="min-w-[40px] min-h-[40px] rounded-xl bg-[#0D0D0D] border border-[#2B2820] flex items-center justify-center text-[#FFFFFF] hover:border-white/[0.2] cursor-pointer shrink-0"
                   >
                     <Download className="w-4 h-4" />
                   </button>
                 </div>
 
-                <p className="text-xs leading-relaxed text-[#A1A1AA]">
+                <p className="text-xs leading-relaxed text-[#A8A294]">
                   {del.summary}
                 </p>
 
@@ -681,7 +681,7 @@ export function ProjectDetailsScreen({
                     <button
                       type="button"
                       onClick={() => onAcceptDeliverable(project.id, del.id)}
-                      className="min-h-[40px] px-3 rounded-xl bg-[#10B981] text-[#0A0A0A] text-xs font-semibold hover:bg-[#34D399] cursor-pointer whitespace-nowrap"
+                      className="min-h-[40px] px-3 rounded-xl bg-[#10B981] text-[#050505] text-xs font-semibold hover:bg-[#34D399] cursor-pointer whitespace-nowrap"
                     >
                       Accept deliverable
                     </button>
@@ -691,7 +691,7 @@ export function ProjectDetailsScreen({
                         setRevisingDeliverable(del);
                         setDeliverableNote('');
                       }}
-                      className="min-h-[40px] px-3 rounded-xl bg-[#121214] border border-[#27272A] text-[#FAFAFA] text-xs font-medium hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+                      className="min-h-[40px] px-3 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-[#FFFFFF] text-xs font-medium hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
                     >
                       Request revision
                     </button>
@@ -719,31 +719,31 @@ export function ProjectDetailsScreen({
       {/* Request Milestone Changes Modal */}
       {changesMilestone && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#121214] border border-[#27272A] p-5 space-y-4 animate-vex-sheet">
+          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-sheet">
             <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-[17px] font-semibold text-[#FAFAFA]">
+              <h2 className="font-display text-[17px] font-semibold text-[#FFFFFF]">
                 Request changes
               </h2>
               <button
                 type="button"
                 onClick={() => setChangesMilestone(null)}
                 aria-label="Close"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A1A1AA] hover:bg-white/[0.06] cursor-pointer"
+                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-[#A1A1AA]">
+            <p className="text-xs text-[#A8A294]">
               Describe what should be adjusted on{' '}
-              <span className="text-[#FAFAFA] font-medium">{changesMilestone.title}</span>.
+              <span className="text-[#FFFFFF] font-medium">{changesMilestone.title}</span>.
             </p>
             <textarea
               rows={3}
               value={changeNote}
               onChange={(e) => setChangeNote(e.target.value)}
               placeholder="List specific items or acceptance criteria..."
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[13px] text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#7C3AED] resize-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[13px] text-[#FFFFFF] placeholder-[#7A7568] focus:outline-none focus:border-[#D4AF37] resize-none"
             />
             <button
               type="button"
@@ -756,7 +756,7 @@ export function ProjectDetailsScreen({
                 );
                 setChangesMilestone(null);
               }}
-              className="w-full min-h-[46px] rounded-xl bg-[#7C3AED] text-white text-sm font-medium hover:bg-[#6D28D9] disabled:opacity-50 cursor-pointer"
+              className="w-full min-h-[46px] rounded-xl bg-[#D4AF37] text-[#050505] text-sm font-medium hover:bg-[#B8962E] disabled:opacity-50 cursor-pointer"
             >
               Send change request
             </button>
@@ -767,17 +767,17 @@ export function ProjectDetailsScreen({
       {/* Request Deliverable Revision Modal */}
       {revisingDeliverable && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#121214] border border-[#27272A] p-5 space-y-4 animate-vex-sheet">
+          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-sheet">
             <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-[17px] font-semibold text-[#FAFAFA]">
+              <h2 className="font-display text-[17px] font-semibold text-[#FFFFFF]">
                 Revise deliverable
               </h2>
               <button
                 type="button"
                 onClick={() => setRevisingDeliverable(null)}
                 aria-label="Close"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A1A1AA] hover:bg-white/[0.06] cursor-pointer"
+                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -787,7 +787,7 @@ export function ProjectDetailsScreen({
               value={deliverableNote}
               onChange={(e) => setDeliverableNote(e.target.value)}
               placeholder={`Notes for ${revisingDeliverable.title}...`}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[13px] text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#7C3AED] resize-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[13px] text-[#FFFFFF] placeholder-[#7A7568] focus:outline-none focus:border-[#D4AF37] resize-none"
             />
             <button
               type="button"
@@ -800,7 +800,7 @@ export function ProjectDetailsScreen({
                 );
                 setRevisingDeliverable(null);
               }}
-              className="w-full min-h-[46px] rounded-xl bg-[#7C3AED] text-white text-sm font-medium hover:bg-[#6D28D9] disabled:opacity-50 cursor-pointer"
+              className="w-full min-h-[46px] rounded-xl bg-[#D4AF37] text-[#050505] text-sm font-medium hover:bg-[#B8962E] disabled:opacity-50 cursor-pointer"
             >
               Submit revision request
             </button>

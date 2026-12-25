@@ -10,34 +10,34 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Aligned with Vexnova-home/src/styles.css dark palette tokens
-val Obsidian = Color(0xFF0A0A0A)         // oklch(0.145 0 0)
-val SurfaceDark = Color(0xFF121214)
-val SurfaceElevated = Color(0xFF17171A)  // oklch(0.218 0 0)
-val SurfaceHigh = Color(0xFF1F1F23)
-val OutlineSubtle = Color(0xFF27272A)    // oklch(0.274 0.005 286)
-val OutlineStrong = Color(0x24FFFFFF)
+// White, Golden, and Black luxury palette
+val Obsidian = Color(0xFF050505)
+val SurfaceDark = Color(0xFF0D0D0D)
+val SurfaceElevated = Color(0xFF141414)
+val SurfaceHigh = Color(0xFF1C1C1A)
+val OutlineSubtle = Color(0xFF2B2820)
+val OutlineStrong = Color(0x47D4AF37)
 
-val InkPrimary = Color(0xFFFAFAFA)       // oklch(0.985 0 0)
-val InkSecondary = Color(0xFFD4D4D8)
-val InkMuted = Color(0xFFA1A1AA)         // oklch(0.712 0.013 286.1)
+val InkPrimary = Color(0xFFFFFFFF)
+val InkSecondary = Color(0xFFE4E2DC)
+val InkMuted = Color(0xFFA8A294)
 
-val BrandViolet = Color(0xFF7C3AED)      // oklch(0.541 0.247 293)
-val BrandVioletSoft = Color(0xFFA78BFA)
-val BrandCobalt = Color(0xFF2563EB)      // oklch(0.546 0.215 262.9)
-val BrandCobaltSoft = Color(0xFF60A5FA)
+val BrandViolet = Color(0xFFD4AF37)      // Classic metallic gold primary accent
+val BrandVioletSoft = Color(0xFFF0D57A)  // Soft champagne gold highlight
+val BrandCobalt = Color(0xFFC59B27)      // Burnished gold secondary accent
+val BrandCobaltSoft = Color(0xFFE5C76B)
 
-val StateSuccess = Color(0xFF10B981)     // oklch(0.596 0.127 163.2)
+val StateSuccess = Color(0xFF10B981)
 val StateWarning = Color(0xFFFBBF24)
 val StateDanger = Color(0xFFF87171)
 
 private val VexnovaColorScheme = darkColorScheme(
     primary = BrandViolet,
-    onPrimary = Color.White,
-    primaryContainer = Color(0x337C6AE6),
+    onPrimary = Obsidian,
+    primaryContainer = Color(0x33D4AF37),
     onPrimaryContainer = BrandVioletSoft,
     secondary = BrandCobalt,
-    onSecondary = Color.White,
+    onSecondary = Obsidian,
     background = Obsidian,
     onBackground = InkPrimary,
     surface = SurfaceDark,
