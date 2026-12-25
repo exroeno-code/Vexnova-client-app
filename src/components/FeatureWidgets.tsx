@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
@@ -23,6 +23,7 @@ import {
   downloadDocumentSample,
   formatFileSize,
 } from '../lib/clientHelpers';
+import { AccessibleSheetModal } from './VexnovaUI';
 
 /** Reference-linked WhatsApp shortcut button */
 export function WhatsAppRefButton({
@@ -80,13 +81,22 @@ export function AttachmentPanel({
   compact?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const uploadTimerRef = useRef<number | null>(null);
   const [uploadingName, setUploadingName] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (uploadTimerRef.current !== null) {
+        window.clearTimeout(uploadTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const picked = e.target.files?.[0];
     if (!picked) return;
     setUploadingName(picked.name);
-    window.setTimeout(() => {
+    uploadTimerRef.current = window.setTimeout(() => {
       const doc: DocumentReference = {
         id: `doc-${Date.now()}`,
         scopeType,
@@ -99,6 +109,7 @@ export function AttachmentPanel({
       };
       onUpload(doc);
       setUploadingName(null);
+      uploadTimerRef.current = null;
       if (inputRef.current) inputRef.current.value = '';
     }, 550);
   };
@@ -248,10 +259,11 @@ export function ServiceRatingCard({
         <div className="space-y-2">
           <input
             type="text"
+            aria-label="Optional rating feedback"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             placeholder="Optional short feedback..."
-            className="w-full min-h-[40px] px-3 rounded-lg bg-[#141414] border border-[#2B2820] text-xs text-[#FFFFFF] placeholder-[#7A7568] focus:outline-none focus:border-[#D4AF37]"
+            className="w-full min-h-[44px] px-3 rounded-lg bg-[#141414] border border-[#2B2820] text-xs text-[#FFFFFF] placeholder-[#7A7568] focus:outline-none focus:border-[#D4AF37]"
           />
           <button
             type="button"
@@ -289,11 +301,21 @@ export function BookMeetingSheet({
   const [timeSlot, setTimeSlot] = useState(slotOptions[1]);
   const [topic, setTopic] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const submitTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (submitTimerRef.current !== null) {
+        window.clearTimeout(submitTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleBook = (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setSubmitting(true);
-    window.setTimeout(() => {
+    submitTimerRef.current = window.setTimeout(() => {
       onConfirm({
         projectId,
         projectCode,
@@ -304,31 +326,39 @@ export function BookMeetingSheet({
         topic: topic.trim() || `Project sync for ${projectTitle}`,
       });
       setSubmitting(false);
+      submitTimerRef.current = null;
     }, 450);
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-sheet max-h-[88vh] overflow-y-auto vex-scroll">
-        <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="font-display text-[18px] font-semibold text-[#FFFFFF]">
-              Book a meeting
-            </h2>
-            <p className="text-xs text-[#A8A294]">
-              With {leadName} · {projectCode ? `${projectCode} · ` : ''}{projectTitle}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
+    <AccessibleSheetModal
+      titleId="book-meeting-title"
+      onClose={onClose}
+      disableClose={submitting}
+      maxHeightClass="max-h-[88vh]"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h2
+            id="book-meeting-title"
+            className="font-display text-[18px] font-semibold text-[#FFFFFF]"
           >
-            <X className="w-4 h-4" />
-          </button>
+            Book a meeting
+          </h2>
+          <p className="text-xs text-[#A8A294]">
+            With {leadName} · {projectCode ? `${projectCode} · ` : ''}{projectTitle}
+          </p>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={submitting}
+          aria-label="Close"
+          className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer disabled:opacity-50"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
 
         <form onSubmit={handleBook} className="space-y-4">
           <div className="space-y-1.5">
@@ -372,11 +402,16 @@ export function BookMeetingSheet({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-[#E4E2DC]">
+            <label
+              htmlFor="meeting-topic"
+              className="text-xs font-medium text-[#E4E2DC]"
+            >
               Agenda note (optional)
             </label>
             <input
+              id="meeting-topic"
               type="text"
+              maxLength={200}
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
               placeholder="e.g., Review milestone sign-off"
@@ -423,7 +458,6 @@ export function BookMeetingSheet({
             />
           </div>
         </div>
-      </div>
-    </div>
+    </AccessibleSheetModal>
   );
 }

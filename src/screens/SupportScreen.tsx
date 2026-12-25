@@ -19,6 +19,7 @@ import type {
   TicketStatus,
 } from '../domain/models';
 import {
+  AccessibleSheetModal,
   EmptyStateView,
   ErrorStateView,
   SampleDataBanner,
@@ -169,7 +170,7 @@ export function SupportScreen({
               role="tab"
               aria-selected={active}
               onClick={() => setStatusFilter(st)}
-              className={`min-h-[36px] px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`min-h-[44px] px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 active
                   ? 'bg-[#D4AF37] text-[#050505]'
                   : 'text-[#A8A294] hover:text-[#FFFFFF]'
@@ -257,22 +258,28 @@ export function SupportScreen({
 
       {/* New Ticket Sheet with Category + Attachments */}
       {composerOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-[420px] max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-sheet">
-            <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-[18px] font-semibold text-[#FFFFFF]">
-                Create support ticket
-              </h2>
-              <button
-                type="button"
-                onClick={() => setComposerOpen(false)}
-                aria-label="Close"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+        <AccessibleSheetModal
+          titleId="new-ticket-modal-title"
+          onClose={() => setComposerOpen(false)}
+          disableClose={creating}
+        >
+          <div className="flex items-center justify-between">
+            <h2
+              id="new-ticket-modal-title"
+              className="font-display text-[18px] font-semibold text-[#FFFFFF]"
+            >
+              Create support ticket
+            </h2>
+            <button
+              type="button"
+              onClick={() => setComposerOpen(false)}
+              disabled={creating}
+              aria-label="Close"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer disabled:opacity-50"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
 
             <form onSubmit={handleCreate} className="space-y-3.5">
               <div>
@@ -408,8 +415,7 @@ export function SupportScreen({
                 )}
               </button>
             </form>
-          </div>
-        </div>
+        </AccessibleSheetModal>
       )}
     </div>
   );
@@ -535,6 +541,8 @@ export function TicketConversationScreen({
       >
         <input
           type="text"
+          aria-label="Write a reply"
+          maxLength={1000}
           value={reply}
           onChange={(e) => setReply(e.target.value)}
           placeholder="Write a reply..."

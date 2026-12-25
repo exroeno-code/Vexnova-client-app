@@ -627,23 +627,40 @@ class SampleQuoteRepository : QuoteRepository {
     override fun observeQuotes(userId: String): Flow<List<ClientQuote>> = quotes.asStateFlow()
 
     override suspend fun acceptQuote(quoteId: String): Result<ClientQuote> {
+        val current = quotes.value.find { it.id == quoteId }
+            ?: return Result.failure(NoSuchElementException("Quote not found"))
+        if (current.status != QuoteStatus.Pending && current.status != QuoteStatus.RevisionRequested) {
+            return Result.failure(IllegalStateException("Quote has already been decided."))
+        }
         var updated: ClientQuote? = null
         quotes.update { list ->
             list.map { q ->
-                if (q.id == quoteId) q.copy(status = QuoteStatus.Accepted, decidedAt = "Today").also { updated = it } else q
+                if (q.id == quoteId && (q.status == QuoteStatus.Pending || q.status == QuoteStatus.RevisionRequested)) {
+                    q.copy(status = QuoteStatus.Accepted, decidedAt = "Today").also { updated = it }
+                } else q
             }
         }
-        return updated?.let { Result.success(it) } ?: Result.failure(NoSuchElementException("Quote not found"))
+        return updated?.let { Result.success(it) }
+            ?: Result.failure(IllegalStateException("Quote has already been decided."))
     }
 
     override suspend fun declineQuote(quoteId: String, reason: String): Result<ClientQuote> {
+        val current = quotes.value.find { it.id == quoteId }
+            ?: return Result.failure(NoSuchElementException("Quote not found"))
+        if (current.status != QuoteStatus.Pending && current.status != QuoteStatus.RevisionRequested) {
+            return Result.failure(IllegalStateException("Quote has already been decided."))
+        }
+        val cleanReason = reason.trim().take(500).ifBlank { null }
         var updated: ClientQuote? = null
         quotes.update { list ->
             list.map { q ->
-                if (q.id == quoteId) q.copy(status = QuoteStatus.Declined, decisionNote = reason.ifBlank { null }, decidedAt = "Today").also { updated = it } else q
+                if (q.id == quoteId && (q.status == QuoteStatus.Pending || q.status == QuoteStatus.RevisionRequested)) {
+                    q.copy(status = QuoteStatus.Declined, decisionNote = cleanReason, decidedAt = "Today").also { updated = it }
+                } else q
             }
         }
-        return updated?.let { Result.success(it) } ?: Result.failure(NoSuchElementException("Quote not found"))
+        return updated?.let { Result.success(it) }
+            ?: Result.failure(IllegalStateException("Quote has already been decided."))
     }
 }
 
@@ -652,6 +669,11 @@ class SampleInvoiceRepository : InvoiceRepository {
     override fun observeInvoices(userId: String): Flow<List<ClientInvoice>> = invoices.asStateFlow()
 
     override suspend fun payInvoiceWithMpesa(invoiceId: String, phone: String): Result<ClientInvoice> {
+        val existing = invoices.value.find { it.id == invoiceId }
+            ?: return Result.failure(NoSuchElementException("Invoice not found"))
+        if (existing.status == InvoiceStatus.Paid) {
+            return Result.failure(IllegalStateException("Invoice is already paid."))
+        }
         val normalized = normalizeKenyanMpesaPhone(phone)
             ?: return Result.failure(IllegalArgumentException("Enter a valid Kenyan M-Pesa number."))
         delay(800)
@@ -659,7 +681,7 @@ class SampleInvoiceRepository : InvoiceRepository {
         var updated: ClientInvoice? = null
         invoices.update { list ->
             list.map { inv ->
-                if (inv.id == invoiceId) {
+                if (inv.id == invoiceId && inv.status != InvoiceStatus.Paid) {
                     inv.copy(
                         status = InvoiceStatus.Paid,
                         paidAt = "Today",
@@ -669,7 +691,8 @@ class SampleInvoiceRepository : InvoiceRepository {
                 } else inv
             }
         }
-        return updated?.let { Result.success(it) } ?: Result.failure(NoSuchElementException("Invoice not found"))
+        return updated?.let { Result.success(it) }
+            ?: Result.failure(IllegalStateException("Invoice is already paid."))
     }
 }
 

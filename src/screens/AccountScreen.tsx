@@ -31,7 +31,11 @@ import type {
 } from '../domain/models';
 import { VEXNOVA_BRAND } from '../data/sampleData';
 import { DISPLAY_NAME_MAX_LENGTH, normalizeDisplayName } from '../lib/profile';
-import { AvatarImage, SampleDataBanner } from '../components/VexnovaUI';
+import {
+  AccessibleSheetModal,
+  AvatarImage,
+  SampleDataBanner,
+} from '../components/VexnovaUI';
 
 type AlertEventKey = keyof LocalClientPreferences;
 
@@ -519,7 +523,7 @@ export function AccountScreen({
                   type="button"
                   onClick={() => onRevokeSession(sess.id)}
                   aria-label={`Revoke session on ${sess.device}`}
-                  className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[#A8A294] hover:text-[#F87171] hover:bg-[#F87171]/10 cursor-pointer shrink-0"
+                  className="min-w-[44px] min-h-[44px] rounded-lg flex items-center justify-center text-[#A8A294] hover:text-[#F87171] hover:bg-[#F87171]/10 cursor-pointer shrink-0"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -596,209 +600,229 @@ export function AccountScreen({
 
       {/* Edit Personal Details Sheet */}
       {editOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-sheet">
-            <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-[18px] font-semibold text-[#FFFFFF]">
-                Personal details
-              </h2>
-              <button
-                type="button"
-                onClick={() => setEditOpen(false)}
-                aria-label="Close"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <form onSubmit={handleSaveDisplayName} className="space-y-3.5">
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label htmlFor="vex-display-name" className="text-xs font-medium text-[#E4E2DC]">
-                    Display name
-                  </label>
-                  <span className="font-mono text-[11px] text-[#A8A294] tabular-nums">
-                    {normalizedDraft.length} / {DISPLAY_NAME_MAX_LENGTH}
-                  </span>
-                </div>
-                <input
-                  id="vex-display-name"
-                  type="text"
-                  maxLength={DISPLAY_NAME_MAX_LENGTH}
-                  value={draftName}
-                  onChange={(e) => setDraftName(e.target.value)}
-                  placeholder="Your name"
-                  className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] text-[13px] focus:outline-none focus:border-[#D4AF37]"
-                />
-                <p className="text-[11px] text-[#7A7568] mt-1.5">
-                  Email ({profile.email}) is managed by your auth provider. Display name is normalized to match `profiles_display_name_length`.
-                </p>
-              </div>
-              <button
-                type="submit"
-                className="w-full min-h-[48px] rounded-xl bg-[#D4AF37] text-[#050505] text-sm font-medium hover:bg-[#B8962E] cursor-pointer"
-              >
-                Save display name
-              </button>
-            </form>
+        <AccessibleSheetModal
+          titleId="personal-details-title"
+          onClose={() => setEditOpen(false)}
+        >
+          <div className="flex items-center justify-between">
+            <h2
+              id="personal-details-title"
+              className="font-display text-[18px] font-semibold text-[#FFFFFF]"
+            >
+              Personal details
+            </h2>
+            <button
+              type="button"
+              onClick={() => setEditOpen(false)}
+              aria-label="Close"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-        </div>
+          <form onSubmit={handleSaveDisplayName} className="space-y-3.5">
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="vex-display-name" className="text-xs font-medium text-[#E4E2DC]">
+                  Display name
+                </label>
+                <span className="font-mono text-[11px] text-[#A8A294] tabular-nums">
+                  {normalizedDraft.length} / {DISPLAY_NAME_MAX_LENGTH}
+                </span>
+              </div>
+              <input
+                id="vex-display-name"
+                type="text"
+                maxLength={DISPLAY_NAME_MAX_LENGTH}
+                value={draftName}
+                onChange={(e) => setDraftName(e.target.value)}
+                placeholder="Your name"
+                className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] text-[13px] focus:outline-none focus:border-[#D4AF37]"
+              />
+              <p className="text-[11px] text-[#7A7568] mt-1.5">
+                Email ({profile.email}) is managed by your auth provider. Display name is normalized to match `profiles_display_name_length`.
+              </p>
+            </div>
+            <button
+              type="submit"
+              className="w-full min-h-[48px] rounded-xl bg-[#D4AF37] text-[#050505] text-sm font-medium hover:bg-[#B8962E] cursor-pointer"
+            >
+              Save display name
+            </button>
+          </form>
+        </AccessibleSheetModal>
       )}
 
       {/* Organization Settings Sheet */}
       {orgOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-[420px] max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-sheet">
-            <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-[18px] font-semibold text-[#FFFFFF]">
-                Organization settings
-              </h2>
-              <button
-                type="button"
-                onClick={() => setOrgOpen(false)}
-                aria-label="Close"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <form onSubmit={handleSaveOrganization} className="space-y-3">
-              {[
-                { id: 'org-name', label: 'Company name', key: 'companyName' as const },
-                { id: 'org-industry', label: 'Industry', key: 'industry' as const },
-                { id: 'org-billing', label: 'Billing email', key: 'billingEmail' as const },
-                { id: 'org-phone', label: 'Phone number', key: 'phone' as const },
-                { id: 'org-country', label: 'Country', key: 'country' as const },
-                { id: 'org-tax', label: 'Tax ID / KRA PIN (preview)', key: 'taxId' as const },
-              ].map((field) => (
-                <div key={field.id}>
-                  <label htmlFor={field.id} className="block text-xs font-medium text-[#E4E2DC] mb-1">
-                    {field.label}
-                  </label>
-                  <input
-                    id={field.id}
-                    type="text"
-                    value={orgDraft[field.key]}
-                    onChange={(e) =>
-                      setOrgDraft((prev) => ({ ...prev, [field.key]: e.target.value }))
-                    }
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] text-[13px] focus:outline-none focus:border-[#D4AF37]"
-                  />
-                </div>
-              ))}
-              <button
-                type="submit"
-                className="w-full min-h-[48px] rounded-xl bg-[#D4AF37] text-[#050505] text-sm font-medium hover:bg-[#B8962E] cursor-pointer"
-              >
-                Save organization details
-              </button>
-            </form>
+        <AccessibleSheetModal
+          titleId="org-settings-title"
+          onClose={() => setOrgOpen(false)}
+        >
+          <div className="flex items-center justify-between">
+            <h2
+              id="org-settings-title"
+              className="font-display text-[18px] font-semibold text-[#FFFFFF]"
+            >
+              Organization settings
+            </h2>
+            <button
+              type="button"
+              onClick={() => setOrgOpen(false)}
+              aria-label="Close"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-        </div>
+          <form onSubmit={handleSaveOrganization} className="space-y-3">
+            {[
+              { id: 'org-name', label: 'Company name', key: 'companyName' as const },
+              { id: 'org-industry', label: 'Industry', key: 'industry' as const },
+              { id: 'org-billing', label: 'Billing email', key: 'billingEmail' as const },
+              { id: 'org-phone', label: 'Phone number', key: 'phone' as const },
+              { id: 'org-country', label: 'Country', key: 'country' as const },
+              { id: 'org-tax', label: 'Tax ID / KRA PIN (preview)', key: 'taxId' as const },
+            ].map((field) => (
+              <div key={field.id}>
+                <label htmlFor={field.id} className="block text-xs font-medium text-[#E4E2DC] mb-1">
+                  {field.label}
+                </label>
+                <input
+                  id={field.id}
+                  type="text"
+                  value={orgDraft[field.key]}
+                  onChange={(e) =>
+                    setOrgDraft((prev) => ({ ...prev, [field.key]: e.target.value }))
+                  }
+                  className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] text-[13px] focus:outline-none focus:border-[#D4AF37]"
+                />
+              </div>
+            ))}
+            <button
+              type="submit"
+              className="w-full min-h-[48px] rounded-xl bg-[#D4AF37] text-[#050505] text-sm font-medium hover:bg-[#B8962E] cursor-pointer"
+            >
+              Save organization details
+            </button>
+          </form>
+        </AccessibleSheetModal>
       )}
 
       {/* Account Activity Sheet */}
       {activityOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-[420px] max-h-[85vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-sheet">
-            <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
-            <div className="flex items-center justify-between shrink-0">
-              <h2 className="font-display text-[18px] font-semibold text-[#FFFFFF]">
-                Account activity
-              </h2>
-              <button
-                type="button"
-                onClick={() => setActivityOpen(false)}
-                aria-label="Close"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto divide-y divide-[#2B2820] border-t border-b border-[#2B2820] vex-scroll">
-              {activityLog.map((ev) => (
-                <div key={ev.id} className="py-3 space-y-0.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-[13px] font-medium text-[#FFFFFF]">{ev.title}</p>
-                    <span className="text-[10.5px] text-[#7A7568] shrink-0 tabular-nums">
-                      {ev.category}
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#A8A294]">{ev.detail}</p>
-                  <p className="text-[11px] text-[#7A7568] tabular-nums">{ev.timestamp}</p>
-                </div>
-              ))}
-            </div>
+        <AccessibleSheetModal
+          titleId="account-activity-title"
+          onClose={() => setActivityOpen(false)}
+          maxHeightClass="max-h-[85vh]"
+        >
+          <div className="flex items-center justify-between shrink-0">
+            <h2
+              id="account-activity-title"
+              className="font-display text-[18px] font-semibold text-[#FFFFFF]"
+            >
+              Account activity
+            </h2>
+            <button
+              type="button"
+              onClick={() => setActivityOpen(false)}
+              aria-label="Close"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-        </div>
+          <div className="divide-y divide-[#2B2820] border-t border-b border-[#2B2820]">
+            {activityLog.map((ev) => (
+              <div key={ev.id} className="py-3 space-y-0.5">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-[13px] font-medium text-[#FFFFFF]">{ev.title}</p>
+                  <span className="text-[10.5px] text-[#7A7568] shrink-0 tabular-nums">
+                    {ev.category}
+                  </span>
+                </div>
+                <p className="text-xs text-[#A8A294]">{ev.detail}</p>
+                <p className="text-[11px] text-[#7A7568] tabular-nums">{ev.timestamp}</p>
+              </div>
+            ))}
+          </div>
+        </AccessibleSheetModal>
       )}
 
       {/* Reset Preview Confirmation */}
       {resetConfirm && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-[340px] rounded-2xl bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-fade">
-            <h2 className="font-display text-[17px] font-semibold text-[#FFFFFF]">
-              Reset sample preview data?
-            </h2>
-            <p className="text-xs leading-relaxed text-[#A8A294]">
-              This clears saved drafts, comments, task toggles, org edits, and sessions from local preview storage and restores the default sample data.
-            </p>
-            <div className="flex gap-2.5">
-              <button
-                type="button"
-                onClick={() => setResetConfirm(false)}
-                className="flex-1 min-h-[44px] rounded-xl bg-white/[0.06] text-[#FFFFFF] text-xs font-medium cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setResetConfirm(false);
-                  onResetPreviewData();
-                }}
-                className="flex-1 min-h-[44px] rounded-xl bg-[#D4AF37] text-[#050505] text-xs font-semibold cursor-pointer"
-              >
-                Reset data
-              </button>
-            </div>
+        <AccessibleSheetModal
+          titleId="reset-preview-title"
+          onClose={() => setResetConfirm(false)}
+          centered
+        >
+          <h2
+            id="reset-preview-title"
+            className="font-display text-[17px] font-semibold text-[#FFFFFF]"
+          >
+            Reset sample preview data?
+          </h2>
+          <p className="text-xs leading-relaxed text-[#A8A294]">
+            This clears saved drafts, comments, task toggles, org edits, and sessions from local preview storage and restores the default sample data.
+          </p>
+          <div className="flex gap-2.5">
+            <button
+              type="button"
+              onClick={() => setResetConfirm(false)}
+              className="flex-1 min-h-[44px] rounded-xl bg-white/[0.06] text-[#FFFFFF] text-xs font-medium cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setResetConfirm(false);
+                onResetPreviewData();
+              }}
+              className="flex-1 min-h-[44px] rounded-xl bg-[#D4AF37] text-[#050505] text-xs font-semibold cursor-pointer"
+            >
+              Reset data
+            </button>
           </div>
-        </div>
+        </AccessibleSheetModal>
       )}
 
       {/* Sign Out Confirmation */}
       {signOutConfirm && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-[340px] rounded-2xl bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-fade">
-            <h2 className="font-display text-[17px] font-semibold text-[#FFFFFF]">
-              Sign out of VEXNOVA CLIENT?
-            </h2>
-            <p className="text-xs leading-relaxed text-[#A8A294]">
-              You will return to the welcome screen and can sign back in at any time.
-            </p>
-            <div className="flex gap-2.5">
-              <button
-                type="button"
-                onClick={() => setSignOutConfirm(false)}
-                className="flex-1 min-h-[44px] rounded-xl bg-white/[0.06] text-[#FFFFFF] text-xs font-medium hover:bg-white/[0.1] cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSignOutConfirm(false);
-                  onSignOut();
-                }}
-                className="flex-1 min-h-[44px] rounded-xl bg-[#F87171] text-[#050505] text-xs font-semibold hover:bg-[#FCA5A5] cursor-pointer"
-              >
-                Sign out
-              </button>
-            </div>
+        <AccessibleSheetModal
+          titleId="sign-out-title"
+          onClose={() => setSignOutConfirm(false)}
+          centered
+        >
+          <h2
+            id="sign-out-title"
+            className="font-display text-[17px] font-semibold text-[#FFFFFF]"
+          >
+            Sign out of VEXNOVA CLIENT?
+          </h2>
+          <p className="text-xs leading-relaxed text-[#A8A294]">
+            You will return to the welcome screen and can sign back in at any time.
+          </p>
+          <div className="flex gap-2.5">
+            <button
+              type="button"
+              onClick={() => setSignOutConfirm(false)}
+              className="flex-1 min-h-[44px] rounded-xl bg-white/[0.06] text-[#FFFFFF] text-xs font-medium hover:bg-white/[0.1] cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSignOutConfirm(false);
+                onSignOut();
+              }}
+              className="flex-1 min-h-[44px] rounded-xl bg-[#F87171] text-[#050505] text-xs font-semibold hover:bg-[#FCA5A5] cursor-pointer"
+            >
+              Sign out
+            </button>
           </div>
-        </div>
+        </AccessibleSheetModal>
       )}
     </div>
   );

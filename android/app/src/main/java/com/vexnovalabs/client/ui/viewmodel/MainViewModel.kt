@@ -145,19 +145,42 @@ class MainViewModel(
         viewModelScope.launch { supportRepository.rateTicket(ticketId, ServiceRating(stars, comment, "Just now")) }
     }
 
+    private fun recalculateProjectProgress(project: Project): Int {
+        val milestoneTotal = project.milestones.size
+        val milestoneDone = project.milestones.count { it.state == MilestoneState.Completed }
+        val subtaskTotal = project.tasks.sumOf { it.subtasks.size }
+        val subtaskDone = project.tasks.sumOf { t -> t.subtasks.count { it.completed } }
+        val totalUnits = milestoneTotal + subtaskTotal
+        if (totalUnits == 0) return project.progressPercent
+        return (((milestoneDone + subtaskDone).toDouble() / totalUnits.toDouble()) * 100.0).toInt().coerceIn(0, 100)
+    }
+
     fun toggleSubtask(projectId: String, taskId: String, subtaskId: String) {
+        var timelineNote: String? = null
         _state.update { s ->
             s.copy(
                 projects = s.projects.map { p ->
-                    if (p.id != projectId) p else p.copy(
-                        tasks = p.tasks.map { t ->
+                    if (p.id != projectId) p else {
+                        val updatedTasks = p.tasks.map { t ->
                             if (t.id != taskId) t else t.copy(
                                 subtasks = t.subtasks.map { st ->
-                                    if (st.id == subtaskId) st.copy(completed = !st.completed) else st
+                                    if (st.id == subtaskId) {
+                                        val nextDone = !st.completed
+                                        timelineNote = if (nextDone) "Completed subtask: ${st.title}" else "Reopened subtask: ${st.title}"
+                                        st.copy(completed = nextDone)
+                                    } else st
                                 }
                             )
                         }
-                    )
+                        val nextProject = p.copy(tasks = updatedTasks)
+                        val note = timelineNote
+                        nextProject.copy(
+                            progressPercent = recalculateProjectProgress(nextProject),
+                            updates = if (note != null) {
+                                listOf(ProjectUpdate("upd-${System.currentTimeMillis()}", actorName(), "Just now", note)) + p.updates
+                            } else p.updates
+                        )
+                    }
                 }
             )
         }
@@ -198,16 +221,70 @@ class MainViewModel(
     }
 
     fun acceptDeliverable(projectId: String, deliverableId: String) {
+        var acceptedTitle: String? = null
+        var projectCode: String? = null
         _state.update { s ->
             s.copy(
                 projects = s.projects.map { p ->
-                    if (p.id != projectId) p else p.copy(
-                        deliverables = p.deliverables.map { d ->
-                            if (d.id == deliverableId) d.copy(status = DeliverableStatus.Accepted) else d
+                    if (p.id != projectId) p else {
+                        projectCode = p.code
+                        val nextDeliverables = p.deliverables.map { d ->
+                            if (d.id == deliverableId) {
+                                acceptedTitle = d.title
+                                d.copy(status = DeliverableStatus.Accepted, revisionNote = null)
+                            } else d
                         }
-                    )
+                        val title = acceptedTitle
+                        p.copy(
+                            deliverables = nextDeliverables,
+                            updates = if (title != null) {
+                                listOf(ProjectUpdate("upd-${System.currentTimeMillis()}", actorName(), "Just now", "Accepted deliverable: $title")) + p.updates
+                            } else p.updates
+                        )
+                    }
                 }
             )
+        }
+        val title = acceptedTitle
+        val code = projectCode
+        if (title != null && code != null) {
+            pushNotification(NotificationCategory.Project, "Deliverable accepted", "$code · $title")
+            logActivity("Project", "Accepted deliverable", "$code · $title")
+        }
+    }
+
+    fun requestDeliverableRevision(projectId: String, deliverableId: String, note: String) {
+        val cleaned = note.trim().take(500)
+        if (cleaned.isEmpty()) return
+        var targetTitle: String? = null
+        var projectCode: String? = null
+        _state.update { s ->
+            s.copy(
+                projects = s.projects.map { p ->
+                    if (p.id != projectId) p else {
+                        projectCode = p.code
+                        val nextDeliverables = p.deliverables.map { d ->
+                            if (d.id == deliverableId && d.status != DeliverableStatus.Accepted) {
+                                targetTitle = d.title
+                                d.copy(status = DeliverableStatus.RevisionRequested, revisionNote = cleaned)
+                            } else d
+                        }
+                        val title = targetTitle
+                        p.copy(
+                            deliverables = nextDeliverables,
+                            updates = if (title != null) {
+                                listOf(ProjectUpdate("upd-${System.currentTimeMillis()}", actorName(), "Just now", "Requested revision for $title: $cleaned")) + p.updates
+                            } else p.updates
+                        )
+                    }
+                }
+            )
+        }
+        val title = targetTitle
+        val code = projectCode
+        if (title != null && code != null) {
+            pushNotification(NotificationCategory.Project, "Deliverable revision requested", "$code · $title")
+            logActivity("Project", "Requested deliverable revision", "$code · $title")
         }
     }
 
@@ -250,22 +327,42 @@ class MainViewModel(
     }
 
     fun requestQuoteRevision(quoteId: String, note: String) {
-        val rev = QuoteRevision("qr-${System.currentTimeMillis()}", actorName(), note, "Today")
+        val cleaned = note.trim().take(500)
+        if (cleaned.isEmpty()) return
+        var targetRef: String? = null
+        val rev = QuoteRevision("qr-${System.currentTimeMillis()}", actorName(), cleaned, "Today")
         _state.update { s ->
             s.copy(
                 quotes = s.quotes.map { q ->
-                    if (q.id == quoteId) q.copy(status = QuoteStatus.RevisionRequested, revisionHistory = listOf(rev) + q.revisionHistory) else q
+                    if (q.id == quoteId && (q.status == QuoteStatus.Pending || q.status == QuoteStatus.RevisionRequested)) {
+                        targetRef = q.referenceCode
+                        q.copy(status = QuoteStatus.RevisionRequested, revisionHistory = listOf(rev) + q.revisionHistory)
+                    } else q
                 }
             )
         }
-        logActivity("Billing", "Requested quote revision", note)
+        val ref = targetRef
+        if (ref != null) {
+            pushNotification(NotificationCategory.Billing, "$ref revision requested", cleaned)
+            logActivity("Billing", "Requested quote revision", "$ref · $cleaned")
+        }
     }
 
     fun payInvoiceWithMpesa(invoiceId: String, phone: String, onComplete: (Result<ClientInvoice>) -> Unit) {
         viewModelScope.launch {
             val res = invoiceRepository.payInvoiceWithMpesa(invoiceId, phone)
             res.onSuccess { inv ->
-                val payment = PaymentRecord("pay-${System.currentTimeMillis()}", inv.id, inv.referenceCode, inv.title, inv.amountKes, "M-Pesa STK Push", inv.mpesaReceiptCode ?: "SIM", "Today")
+                val payment = PaymentRecord(
+                    id = "pay-${System.currentTimeMillis()}",
+                    invoiceId = inv.id,
+                    invoiceRef = inv.referenceCode,
+                    title = inv.title,
+                    amountKes = inv.amountKes,
+                    method = "M-Pesa STK Push",
+                    receiptCode = inv.mpesaReceiptCode ?: "SIM",
+                    paidAt = "Today",
+                    phone = inv.mpesaPhone
+                )
                 _state.update { s -> s.copy(payments = listOf(payment) + s.payments) }
                 pushNotification(NotificationCategory.Billing, "Payment received · ${inv.referenceCode}", "Receipt ${inv.mpesaReceiptCode} (preview)")
                 logActivity("Billing", "Paid ${inv.referenceCode}", "Receipt ${inv.mpesaReceiptCode}")

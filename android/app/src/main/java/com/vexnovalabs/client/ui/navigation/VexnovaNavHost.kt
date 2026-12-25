@@ -166,6 +166,7 @@ fun VexnovaAppShell(viewModel: MainViewModel) {
                         onToggleSubtask = { taskId, subtaskId -> viewModel.toggleSubtask(project.id, taskId, subtaskId) },
                         onAddComment = { body -> viewModel.addProjectComment(project.id, body) },
                         onAcceptDeliverable = { dlvId -> viewModel.acceptDeliverable(project.id, dlvId) },
+                        onRequestDeliverableRevision = { dlvId, note -> viewModel.requestDeliverableRevision(project.id, dlvId, note) },
                         onAddSampleFile = { name -> viewModel.attachSampleFileToProject(project.id, name) },
                         onRemoveFile = { docId -> viewModel.removeProjectFile(project.id, docId) }
                     )

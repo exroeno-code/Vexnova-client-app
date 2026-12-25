@@ -26,6 +26,7 @@ import type {
 } from '../domain/models';
 import { downloadDocumentSample } from '../lib/clientHelpers';
 import {
+  AccessibleSheetModal,
   EmptyStateView,
   ErrorStateView,
   ProgressBar,
@@ -90,7 +91,7 @@ export function ProjectsScreen({
               role="tab"
               aria-selected={active}
               onClick={() => setFilter(tab)}
-              className={`min-h-[38px] px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`min-h-[44px] px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 active
                   ? 'bg-[#D4AF37] text-[#050505]'
                   : 'text-[#A8A294] hover:text-[#FFFFFF]'
@@ -183,7 +184,7 @@ export function ProjectsScreen({
                   </div>
                   <ProgressBar
                     percent={project.progressPercent}
-                    accent={project.status === 'Completed' ? 'emerald' : 'violet'}
+                    accent={project.status === 'Completed' ? 'emerald' : 'gold'}
                   />
                 </div>
               </button>
@@ -231,6 +232,7 @@ export function ProjectDetailsScreen({
   onRequestDeliverableRevision,
 }: ProjectDetailsScreenProps) {
   const [section, setSection] = useState<ProjectSection>('overview');
+  const [taskFilter, setTaskFilter] = useState<'all' | 'open' | 'done'>('all');
   const [changesMilestone, setChangesMilestone] = useState<ProjectMilestone | null>(null);
   const [changeNote, setChangeNote] = useState('');
   const [commentDraft, setCommentDraft] = useState('');
@@ -288,7 +290,7 @@ export function ProjectDetailsScreen({
           </div>
           <ProgressBar
             percent={project.progressPercent}
-            accent={project.status === 'Completed' ? 'emerald' : 'violet'}
+            accent={project.status === 'Completed' ? 'emerald' : 'gold'}
           />
         </div>
 
@@ -325,7 +327,7 @@ export function ProjectDetailsScreen({
               role="tab"
               aria-selected={active}
               onClick={() => setSection(t.id)}
-              className={`min-h-[36px] px-2.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`min-h-[44px] px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 active
                   ? 'bg-[#D4AF37] text-[#050505]'
                   : 'text-[#A8A294] hover:text-[#FFFFFF]'
@@ -489,72 +491,134 @@ export function ProjectDetailsScreen({
       )}
 
       {/* TASKS & SUBTASKS TAB */}
-      {section === 'tasks' && (
-        <section className="space-y-3">
-          {project.tasks.length === 0 ? (
-            <EmptyStateView
-              title="No active tasks"
-              description="Delivery tasks and checkable subtasks for this engagement appear here."
-            />
-          ) : (
-            project.tasks.map((task) => {
-              const done = task.subtasks.filter((s) => s.completed).length;
-              const pct =
-                task.subtasks.length > 0
-                  ? Math.round((done / task.subtasks.length) * 100)
-                  : 0;
-              return (
-                <div
-                  key={task.id}
-                  className="rounded-2xl bg-[#141414] border border-[#2B2820] p-4 space-y-3"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-[14px] font-semibold text-[#FFFFFF]">
-                        {task.title}
-                      </h3>
-                      <span className="font-mono text-[11px] text-[#A8A294] tabular-nums shrink-0">
-                        {done}/{task.subtasks.length}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-[#A8A294]">
-                      {task.assignee} · Due {task.dueDate}
-                    </p>
-                  </div>
+      {section === 'tasks' && (() => {
+        const totalSubs = project.tasks.reduce((sum, t) => sum + t.subtasks.length, 0);
+        const doneSubs = project.tasks.reduce(
+          (sum, t) => sum + t.subtasks.filter((s) => s.completed).length,
+          0
+        );
+        const visibleTasks = project.tasks
+          .map((task) => ({
+            ...task,
+            filteredSubtasks: task.subtasks.filter((s) =>
+              taskFilter === 'all' ? true : taskFilter === 'done' ? s.completed : !s.completed
+            ),
+          }))
+          .filter((task) => taskFilter === 'all' || task.filteredSubtasks.length > 0);
 
-                  <ProgressBar percent={pct} accent={pct === 100 ? 'emerald' : 'cobalt'} />
-
-                  <div className="divide-y divide-[#2B2820]">
-                    {task.subtasks.map((sub) => (
-                      <button
-                        key={sub.id}
-                        type="button"
-                        onClick={() => onToggleSubtask(project.id, task.id, sub.id)}
-                        className="w-full min-h-[44px] py-2 flex items-center gap-2.5 text-left cursor-pointer"
-                      >
-                        {sub.completed ? (
-                          <CheckSquare className="w-4 h-4 text-[#10B981] shrink-0" />
-                        ) : (
-                          <Square className="w-4 h-4 text-[#7A7568] shrink-0" />
-                        )}
-                        <span
-                          className={`text-[13px] ${
-                            sub.completed
-                              ? 'text-[#7A7568] line-through'
-                              : 'text-[#FFFFFF]'
-                          }`}
-                        >
-                          {sub.title}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
+        return (
+          <section className="space-y-3">
+            {project.tasks.length > 0 && (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[#A8A294]">Subtasks completed</span>
+                  <span className="font-mono text-[#FFFFFF] tabular-nums">
+                    {doneSubs}/{totalSubs}
+                  </span>
                 </div>
-              );
-            })
-          )}
-        </section>
-      )}
+                <div
+                  role="tablist"
+                  aria-label="Filter subtasks"
+                  className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#141414] border border-[#2B2820]"
+                >
+                  {(
+                    [
+                      { id: 'all', label: 'All' },
+                      { id: 'open', label: 'Open' },
+                      { id: 'done', label: 'Completed' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={taskFilter === opt.id}
+                      onClick={() => setTaskFilter(opt.id)}
+                      className={`min-h-[44px] rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                        taskFilter === opt.id
+                          ? 'bg-[#D4AF37] text-[#050505]'
+                          : 'text-[#A8A294] hover:text-[#FFFFFF]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {visibleTasks.length === 0 ? (
+              <EmptyStateView
+                title={project.tasks.length === 0 ? 'No active tasks' : 'No matching subtasks'}
+                description={
+                  project.tasks.length === 0
+                    ? 'Delivery tasks and checkable subtasks for this engagement appear here.'
+                    : 'Switch filter to inspect other subtasks in this project.'
+                }
+                actionLabel={project.tasks.length > 0 ? 'Show all subtasks' : undefined}
+                onAction={project.tasks.length > 0 ? () => setTaskFilter('all') : undefined}
+              />
+            ) : (
+              visibleTasks.map((task) => {
+                const done = task.subtasks.filter((s) => s.completed).length;
+                const pct =
+                  task.subtasks.length > 0
+                    ? Math.round((done / task.subtasks.length) * 100)
+                    : 0;
+                return (
+                  <div
+                    key={task.id}
+                    className="rounded-2xl bg-[#141414] border border-[#2B2820] p-4 space-y-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="text-[14px] font-semibold text-[#FFFFFF]">
+                          {task.title}
+                        </h3>
+                        <span className="font-mono text-[11px] text-[#A8A294] tabular-nums shrink-0">
+                          {done}/{task.subtasks.length}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#A8A294]">
+                        {task.assignee} · Due {task.dueDate}
+                      </p>
+                    </div>
+
+                    <ProgressBar percent={pct} accent={pct === 100 ? 'emerald' : 'antique'} />
+
+                    <div className="divide-y divide-[#2B2820]">
+                      {task.filteredSubtasks.map((sub) => (
+                        <button
+                          key={sub.id}
+                          type="button"
+                          aria-pressed={sub.completed}
+                          onClick={() => onToggleSubtask(project.id, task.id, sub.id)}
+                          className="w-full min-h-[44px] py-2 flex items-center gap-2.5 text-left cursor-pointer"
+                        >
+                          {sub.completed ? (
+                            <CheckSquare className="w-4 h-4 text-[#10B981] shrink-0" />
+                          ) : (
+                            <Square className="w-4 h-4 text-[#7A7568] shrink-0" />
+                          )}
+                          <span
+                            className={`text-[13px] ${
+                              sub.completed
+                                ? 'text-[#7A7568] line-through'
+                                : 'text-[#FFFFFF]'
+                            }`}
+                          >
+                            {sub.title}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </section>
+        );
+      })()}
 
       {/* DISCUSSION & COMMENTS TAB */}
       {section === 'discuss' && (
@@ -591,8 +655,21 @@ export function ProjectDetailsScreen({
           )}
 
           <form onSubmit={handlePostComment} className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="project-comment-input"
+                className="text-xs font-medium text-[#E4E2DC]"
+              >
+                Post a comment
+              </label>
+              <span className="font-mono text-[10.5px] text-[#A8A294] tabular-nums">
+                {commentDraft.length}/500
+              </span>
+            </div>
             <textarea
+              id="project-comment-input"
               rows={3}
+              maxLength={500}
               value={commentDraft}
               onChange={(e) => setCommentDraft(e.target.value)}
               placeholder={`Add a comment on ${project.code}...`}
@@ -718,94 +795,120 @@ export function ProjectDetailsScreen({
 
       {/* Request Milestone Changes Modal */}
       {changesMilestone && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-sheet">
-            <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-[17px] font-semibold text-[#FFFFFF]">
-                Request changes
-              </h2>
-              <button
-                type="button"
-                onClick={() => setChangesMilestone(null)}
-                aria-label="Close"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-xs text-[#A8A294]">
-              Describe what should be adjusted on{' '}
-              <span className="text-[#FFFFFF] font-medium">{changesMilestone.title}</span>.
-            </p>
+        <AccessibleSheetModal
+          titleId="milestone-changes-title"
+          onClose={() => setChangesMilestone(null)}
+        >
+          <div className="flex items-center justify-between">
+            <h2
+              id="milestone-changes-title"
+              className="font-display text-[17px] font-semibold text-[#FFFFFF]"
+            >
+              Request changes
+            </h2>
+            <button
+              type="button"
+              onClick={() => setChangesMilestone(null)}
+              aria-label="Close"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <p className="text-xs text-[#A8A294]">
+            Describe what should be adjusted on{' '}
+            <span className="text-[#FFFFFF] font-medium">{changesMilestone.title}</span>.
+          </p>
+          <div className="space-y-1.5">
+            <label
+              htmlFor="milestone-change-note"
+              className="block text-xs font-medium text-[#E4E2DC]"
+            >
+              Requested adjustments
+            </label>
             <textarea
+              id="milestone-change-note"
               rows={3}
+              maxLength={500}
               value={changeNote}
               onChange={(e) => setChangeNote(e.target.value)}
               placeholder="List specific items or acceptance criteria..."
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[13px] text-[#FFFFFF] placeholder-[#7A7568] focus:outline-none focus:border-[#D4AF37] resize-none"
             />
-            <button
-              type="button"
-              disabled={!changeNote.trim()}
-              onClick={() => {
-                onRequestMilestoneChanges(
-                  project.id,
-                  changesMilestone.id,
-                  changeNote.trim()
-                );
-                setChangesMilestone(null);
-              }}
-              className="w-full min-h-[46px] rounded-xl bg-[#D4AF37] text-[#050505] text-sm font-medium hover:bg-[#B8962E] disabled:opacity-50 cursor-pointer"
-            >
-              Send change request
-            </button>
           </div>
-        </div>
+          <button
+            type="button"
+            disabled={!changeNote.trim()}
+            onClick={() => {
+              onRequestMilestoneChanges(
+                project.id,
+                changesMilestone.id,
+                changeNote.trim()
+              );
+              setChangesMilestone(null);
+            }}
+            className="w-full min-h-[46px] rounded-xl bg-[#D4AF37] text-[#050505] text-sm font-medium hover:bg-[#B8962E] disabled:opacity-50 cursor-pointer"
+          >
+            Send change request
+          </button>
+        </AccessibleSheetModal>
       )}
 
       {/* Request Deliverable Revision Modal */}
       {revisingDeliverable && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-sheet">
-            <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-[17px] font-semibold text-[#FFFFFF]">
-                Revise deliverable
-              </h2>
-              <button
-                type="button"
-                onClick={() => setRevisingDeliverable(null)}
-                aria-label="Close"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+        <AccessibleSheetModal
+          titleId="revise-deliverable-title"
+          onClose={() => setRevisingDeliverable(null)}
+        >
+          <div className="flex items-center justify-between">
+            <h2
+              id="revise-deliverable-title"
+              className="font-display text-[17px] font-semibold text-[#FFFFFF]"
+            >
+              Revise deliverable
+            </h2>
+            <button
+              type="button"
+              onClick={() => setRevisingDeliverable(null)}
+              aria-label="Close"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="space-y-1.5">
+            <label
+              htmlFor="deliverable-revision-note"
+              className="block text-xs font-medium text-[#E4E2DC]"
+            >
+              Revision note for {revisingDeliverable.title}
+            </label>
             <textarea
+              id="deliverable-revision-note"
               rows={3}
+              maxLength={500}
               value={deliverableNote}
               onChange={(e) => setDeliverableNote(e.target.value)}
               placeholder={`Notes for ${revisingDeliverable.title}...`}
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[13px] text-[#FFFFFF] placeholder-[#7A7568] focus:outline-none focus:border-[#D4AF37] resize-none"
             />
-            <button
-              type="button"
-              disabled={!deliverableNote.trim()}
-              onClick={() => {
-                onRequestDeliverableRevision(
-                  project.id,
-                  revisingDeliverable.id,
-                  deliverableNote.trim()
-                );
-                setRevisingDeliverable(null);
-              }}
-              className="w-full min-h-[46px] rounded-xl bg-[#D4AF37] text-[#050505] text-sm font-medium hover:bg-[#B8962E] disabled:opacity-50 cursor-pointer"
-            >
-              Submit revision request
-            </button>
           </div>
-        </div>
+          <button
+            type="button"
+            disabled={!deliverableNote.trim()}
+            onClick={() => {
+              onRequestDeliverableRevision(
+                project.id,
+                revisingDeliverable.id,
+                deliverableNote.trim()
+              );
+              setRevisingDeliverable(null);
+            }}
+            className="w-full min-h-[46px] rounded-xl bg-[#D4AF37] text-[#050505] text-sm font-medium hover:bg-[#B8962E] disabled:opacity-50 cursor-pointer"
+          >
+            Submit revision request
+          </button>
+        </AccessibleSheetModal>
       )}
     </div>
   );

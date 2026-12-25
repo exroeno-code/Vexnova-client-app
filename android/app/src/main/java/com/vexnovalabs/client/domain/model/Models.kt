@@ -366,7 +366,8 @@ data class PaymentRecord(
     val amountKes: Long,
     val method: String,
     val receiptCode: String,
-    val paidAt: String
+    val paidAt: String,
+    val phone: String? = null
 )
 
 data class SubscriptionPlan(

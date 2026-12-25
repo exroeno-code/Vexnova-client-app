@@ -316,12 +316,15 @@ fun ProjectDetailScreen(
     onToggleSubtask: (String, String) -> Unit,
     onAddComment: (String) -> Unit,
     onAcceptDeliverable: (String) -> Unit,
+    onRequestDeliverableRevision: (String, String) -> Unit,
     onAddSampleFile: (String) -> Unit,
     onRemoveFile: (String) -> Unit
 ) {
     var activeSection by remember { mutableStateOf(ProjectDetailSection.Overview) }
     var changesMilestone by remember { mutableStateOf<ProjectMilestone?>(null) }
     var changeNote by remember { mutableStateOf("") }
+    var revisionDeliverable by remember { mutableStateOf<ProjectDeliverable?>(null) }
+    var deliverableRevisionNote by remember { mutableStateOf("") }
     var commentDraft by remember { mutableStateOf("") }
 
     LazyColumn(
@@ -486,9 +489,23 @@ fun ProjectDetailScreen(
                                 Text(dlv.title, style = MaterialTheme.typography.titleMedium)
                                 Text(dlv.summary, style = MaterialTheme.typography.bodySmall)
                                 Text("${dlv.fileName} · ${dlv.sizeLabel}", style = MaterialTheme.typography.labelMedium)
+                                if (!dlv.revisionNote.isNullOrBlank()) {
+                                    Text("Revision requested: ${dlv.revisionNote}", style = MaterialTheme.typography.bodySmall, color = StateWarning)
+                                }
                                 if (dlv.status != DeliverableStatus.Accepted) {
-                                    Button(onClick = { onAcceptDeliverable(dlv.id) }, modifier = Modifier.fillMaxWidth()) {
-                                        Text("Accept deliverable")
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { onAcceptDeliverable(dlv.id) }, modifier = Modifier.weight(1f)) {
+                                            Text("Accept", maxLines = 1)
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                deliverableRevisionNote = ""
+                                                revisionDeliverable = dlv
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Text("Request revision", maxLines = 1)
+                                        }
                                     }
                                 }
                             }
@@ -562,6 +579,35 @@ fun ProjectDetailScreen(
             },
             dismissButton = {
                 TextButton(onClick = { changesMilestone = null }) { Text("Cancel") }
+            }
+        )
+    }
+
+    revisionDeliverable?.let { dlv ->
+        AlertDialog(
+            onDismissRequest = { revisionDeliverable = null },
+            title = { Text("Request deliverable revision") },
+            text = {
+                OutlinedTextField(
+                    value = deliverableRevisionNote,
+                    onValueChange = { if (it.length <= 500) deliverableRevisionNote = it },
+                    label = { Text("What needs adjusting for ${dlv.title}?") },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = deliverableRevisionNote.isNotBlank(),
+                    onClick = {
+                        onRequestDeliverableRevision(dlv.id, deliverableRevisionNote.trim())
+                        deliverableRevisionNote = ""
+                        revisionDeliverable = null
+                    }
+                ) { Text("Send request") }
+            },
+            dismissButton = {
+                TextButton(onClick = { revisionDeliverable = null }) { Text("Cancel") }
             }
         )
     }

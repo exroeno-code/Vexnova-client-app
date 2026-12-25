@@ -9,18 +9,20 @@ const KOTLIN_SNIPPETS: Record<InspectorTab, { label: string; path: string; code:
   theme: {
     label: 'Theme.kt',
     path: 'android/app/src/main/java/com/vexnovalabs/client/ui/theme/Theme.kt',
-    code: `// Aligned with Vexnova-home/src/styles.css dark oklch tokens
-val Obsidian = Color(0xFF0A0A0A)        // oklch(0.145 0 0)
-val SurfaceDark = Color(0xFF121214)
-val SurfaceElevated = Color(0xFF17171A) // oklch(0.218 0 0)
-val OutlineSubtle = Color(0xFF27272A)   // oklch(0.274 0.005 286)
+    code: `// White, Golden & Black theme tokens (Theme.kt)
+val Obsidian = Color(0xFF050505)
+val SurfaceDark = Color(0xFF0D0D0D)
+val SurfaceElevated = Color(0xFF141414)
+val OutlineSubtle = Color(0xFF2B2820)
 
-val BrandViolet = Color(0xFF7C3AED)     // oklch(0.541 0.247 293)
-val BrandCobalt = Color(0xFF2563EB)     // oklch(0.546 0.215 262.9)
-val StateSuccess = Color(0xFF10B981)    // oklch(0.596 0.127 163.2)
+val BrandGold = Color(0xFFD4AF37)
+val BrandGoldHover = Color(0xFFB8962E)
+val BrandChampagne = Color(0xFFF0D57A)
+val BrandAntique = Color(0xFFC59B27)
+val StateSuccess = Color(0xFF10B981)
 
-val InkPrimary = Color(0xFFFAFAFA)      // oklch(0.985 0 0)
-val InkMuted = Color(0xFFA1A1AA)        // oklch(0.712 0.013 286.1)`,
+val InkPrimary = Color(0xFFFFFFFF)
+val InkMuted = Color(0xFFA8A294)`,
   },
   navigation: {
     label: 'NavHost.kt',
@@ -220,15 +222,21 @@ export function AndroidBlueprintPanel({
         {/* Native Android Kotlin Source Preview */}
         <div className="rounded-2xl bg-[#0A0A0A] border border-white/[0.08] overflow-hidden">
           <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-white/[0.07]">
-            <div className="flex items-center gap-1 overflow-x-auto">
+            <div
+              className="flex items-center gap-1 overflow-x-auto"
+              role="tablist"
+              aria-label="Android source snippets"
+            >
               {(Object.keys(KOTLIN_SNIPPETS) as InspectorTab[]).map((key) => {
                 const active = inspectorTab === key;
                 return (
                   <button
                     key={key}
                     type="button"
+                    role="tab"
+                    aria-selected={active}
                     onClick={() => setInspectorTab(key)}
-                    className={`min-h-[32px] px-2.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`min-h-[36px] px-2.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                       active
                         ? 'bg-white/[0.1] text-[#FFFFFF]'
                         : 'text-[#9E9788] hover:text-[#E4E2DC]'

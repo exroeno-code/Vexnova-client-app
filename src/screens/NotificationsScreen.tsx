@@ -132,7 +132,7 @@ export function NotificationsScreen({
               role="tab"
               aria-selected={active}
               onClick={() => setFilter(t)}
-              className={`min-h-[34px] px-2.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              className={`min-h-[44px] px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 active
                   ? 'bg-[#D4AF37] text-[#050505]'
                   : 'text-[#A8A294] hover:text-[#FFFFFF]'

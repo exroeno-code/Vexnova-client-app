@@ -6,10 +6,15 @@
  * - Safe client-side file & receipt download helpers
  */
 
-import type { ClientInvoice, DocumentReference } from '../domain/models';
-import { VEXNOVA_BRAND } from '../data/sampleData';
+import type {
+  ClientInvoice,
+  DocumentReference,
+  Project,
+  QuoteStatus,
+} from '../domain/models';
+import { VEXNOVA_BRAND } from './brand';
 
-const WHATSAPP_NUMBER = '254798303978';
+const WHATSAPP_NUMBER = VEXNOVA_BRAND.whatsappNumber;
 
 export function buildWhatsAppRefHref(context: {
   referenceCode?: string;
@@ -68,12 +73,46 @@ export function generateSampleMpesaReceipt(): string {
   return `UB${suffix}`;
 }
 
+export function sanitizeDownloadFileName(raw: string): string {
+  const cleaned = raw
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .replace(/[/\\:*?"<>|]/g, '_')
+    .replace(/^\.+/, '')
+    .trim();
+  return (cleaned || 'vexnova_document.txt').slice(0, 120);
+}
+
+/**
+ * Shared project progress calculation across milestones and checkable subtasks.
+ * Kept as a pure helper so web handlers and automated tests verify identical math.
+ */
+export function recalculateProjectProgress(project: Project): number {
+  const mTotal = project.milestones.length;
+  const mDone = project.milestones.filter((m) => m.state === 'completed').length;
+  const sTotal = project.tasks.reduce((sum, t) => sum + t.subtasks.length, 0);
+  const sDone = project.tasks.reduce(
+    (sum, t) => sum + t.subtasks.filter((s) => s.completed).length,
+    0
+  );
+  const totalUnits = mTotal + sTotal;
+  if (totalUnits === 0) return project.progressPercent;
+  return Math.round(((mDone + sDone) / totalUnits) * 100);
+}
+
+export function isQuoteDecidable(status: QuoteStatus): boolean {
+  return status === 'Pending' || status === 'Revision Requested';
+}
+
+export function canRevokeSession(session: { isCurrent: boolean }): boolean {
+  return !session.isCurrent;
+}
+
 function triggerTextDownload(fileName: string, content: string, mime = 'text/plain;charset=utf-8') {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = fileName;
+  anchor.download = sanitizeDownloadFileName(fileName);
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
@@ -95,19 +134,22 @@ export function downloadDocumentSample(doc: DocumentReference) {
       '',
       'Note: In production (Milestone 2), this downloads the actual file via a short-lived signed Supabase Storage URL.',
     ].join('\n');
-  const safeName = doc.fileName.replace(/\.[^.]+$/, '') + '.txt';
-  triggerTextDownload(doc.downloadContent ? doc.fileName : safeName, body);
+  const safeBase = sanitizeDownloadFileName(doc.fileName);
+  const safeName = doc.downloadContent
+    ? safeBase
+    : safeBase.replace(/\.[^.]+$/, '') + '.txt';
+  triggerTextDownload(safeName, body);
 }
 
 export function downloadInvoiceReceipt(invoice: ClientInvoice) {
-  const lines = [
+  const lines: (string | null)[] = [
     '========================================',
     `          ${VEXNOVA_BRAND.name}`,
     '     OFFICIAL PAYMENT RECEIPT (PREVIEW)',
     '========================================',
     `Invoice Ref:   ${invoice.referenceCode}`,
     `Title:         ${invoice.title}`,
-    invoice.projectTitle ? `Project:       ${invoice.projectTitle}` : '',
+    invoice.projectTitle ? `Project:       ${invoice.projectTitle}` : null,
     `Status:        ${invoice.status.toUpperCase()}`,
     `Payment Mode:  M-Pesa STK Push (Simulated)`,
     `M-Pesa Code:   ${invoice.mpesaReceiptCode ?? 'N/A'}`,
@@ -126,6 +168,9 @@ export function downloadInvoiceReceipt(invoice: ClientInvoice) {
     '',
     'Notice: This receipt was generated from Milestone 1 sample data.',
     'Live payments will settle through server-side M-Pesa Daraja callbacks.',
-  ].filter(Boolean);
-  triggerTextDownload(`${invoice.referenceCode}_Receipt.txt`, lines.join('\n'));
+  ];
+  triggerTextDownload(
+    `${invoice.referenceCode}_Receipt.txt`,
+    lines.filter((line): line is string => line !== null).join('\n')
+  );
 }

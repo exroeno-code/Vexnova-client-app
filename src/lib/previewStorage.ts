@@ -22,15 +22,30 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function safeArray<T>(value: unknown, fallback: T[]): T[] {
-  return Array.isArray(value) ? (value as T[]) : fallback;
+const ALLOWED_CHANNELS = new Set(['Email', 'WhatsApp', 'In-App']);
+
+function safeString(value: unknown, fallback: string, maxLen = 200): string {
+  if (typeof value !== 'string') return fallback;
+  return value.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, maxLen) || fallback;
+}
+
+function safeRecordArray<T extends { id: string }>(
+  value: unknown,
+  fallback: T[]
+): T[] {
+  if (!Array.isArray(value)) return fallback;
+  const valid = value.filter(
+    (item): item is T =>
+      isPlainObject(item) && typeof item.id === 'string' && item.id.trim().length > 0
+  );
+  return valid.length === value.length ? valid : valid.length > 0 ? valid : fallback;
 }
 
 /**
  * Loads and defensively validates persisted localStorage state while preserving
  * strict `public.profiles` field boundaries (`display_name` <= 80 chars, no
- * control characters, safe raster-only avatar preview URLs, and at least one
- * current active session).
+ * control characters, safe raster-only avatar preview URLs, validated entity
+ * arrays, bounded org strings, and at least one current active session).
  */
 export function loadPersistedState(
   fallback: PersistedClientState
@@ -51,7 +66,7 @@ export function loadPersistedState(
       ? {
           userId:
             typeof rawProfile.userId === 'string' && rawProfile.userId.trim()
-              ? rawProfile.userId
+              ? rawProfile.userId.trim().slice(0, 128)
               : fallback.profile.userId,
           displayName: normalizeDisplayName(
             typeof rawProfile.displayName === 'string'
@@ -71,10 +86,44 @@ export function loadPersistedState(
         }
       : fallback.profile;
 
-    const rawSessions = safeArray(parsed.sessions, fallback.sessions);
-    const hasCurrentSession = rawSessions.some(
-      (s) => isPlainObject(s) && s.isCurrent === true
-    );
+    const rawOrg = isPlainObject(parsed.organization) ? parsed.organization : null;
+    const safeOrganization = rawOrg
+      ? {
+          companyName: safeString(rawOrg.companyName, fallback.organization.companyName, 120),
+          industry: safeString(rawOrg.industry, fallback.organization.industry, 100),
+          billingEmail: safeString(rawOrg.billingEmail, fallback.organization.billingEmail, 254),
+          phone: safeString(rawOrg.phone, fallback.organization.phone, 40),
+          country: safeString(rawOrg.country, fallback.organization.country, 80),
+          taxId: safeString(rawOrg.taxId, fallback.organization.taxId, 40),
+        }
+      : fallback.organization;
+
+    const rawComm = isPlainObject(parsed.commPrefs) ? parsed.commPrefs : null;
+    const safeCommPrefs = rawComm
+      ? {
+          preferredChannel:
+            typeof rawComm.preferredChannel === 'string' &&
+            ALLOWED_CHANNELS.has(rawComm.preferredChannel)
+              ? (rawComm.preferredChannel as PersistedClientState['commPrefs']['preferredChannel'])
+              : fallback.commPrefs.preferredChannel,
+          quietHoursEnabled:
+            typeof rawComm.quietHoursEnabled === 'boolean'
+              ? rawComm.quietHoursEnabled
+              : fallback.commPrefs.quietHoursEnabled,
+          quietHoursWindow: safeString(
+            rawComm.quietHoursWindow,
+            fallback.commPrefs.quietHoursWindow,
+            40
+          ),
+          marketingUpdates:
+            typeof rawComm.marketingUpdates === 'boolean'
+              ? rawComm.marketingUpdates
+              : fallback.commPrefs.marketingUpdates,
+        }
+      : fallback.commPrefs;
+
+    const rawSessions = safeRecordArray(parsed.sessions, fallback.sessions);
+    const hasCurrentSession = rawSessions.some((s) => s.isCurrent === true);
     const safeSessions =
       rawSessions.length > 0 && hasCurrentSession ? rawSessions : fallback.sessions;
 
@@ -85,27 +134,23 @@ export function loadPersistedState(
           ? parsed.isAuthenticated
           : fallback.isAuthenticated,
       profile: safeProfile,
-      organization: isPlainObject(parsed.organization)
-        ? { ...fallback.organization, ...parsed.organization }
-        : fallback.organization,
+      organization: safeOrganization,
       preferences: isPlainObject(parsed.preferences)
         ? { ...fallback.preferences, ...parsed.preferences }
         : fallback.preferences,
-      commPrefs: isPlainObject(parsed.commPrefs)
-        ? { ...fallback.commPrefs, ...parsed.commPrefs }
-        : fallback.commPrefs,
-      projects: safeArray(parsed.projects, fallback.projects),
-      requests: safeArray(parsed.requests, fallback.requests),
-      drafts: safeArray(parsed.drafts, fallback.drafts),
-      tickets: safeArray(parsed.tickets, fallback.tickets),
-      team: safeArray(parsed.team, fallback.team),
-      quotes: safeArray(parsed.quotes, fallback.quotes),
-      invoices: safeArray(parsed.invoices, fallback.invoices),
-      payments: safeArray(parsed.payments, fallback.payments),
-      subscriptions: safeArray(parsed.subscriptions, fallback.subscriptions),
-      meetings: safeArray(parsed.meetings, fallback.meetings),
-      notifications: safeArray(parsed.notifications, fallback.notifications),
-      activityLog: safeArray(parsed.activityLog, fallback.activityLog),
+      commPrefs: safeCommPrefs,
+      projects: safeRecordArray(parsed.projects, fallback.projects),
+      requests: safeRecordArray(parsed.requests, fallback.requests),
+      drafts: safeRecordArray(parsed.drafts, fallback.drafts),
+      tickets: safeRecordArray(parsed.tickets, fallback.tickets),
+      team: safeRecordArray(parsed.team, fallback.team),
+      quotes: safeRecordArray(parsed.quotes, fallback.quotes),
+      invoices: safeRecordArray(parsed.invoices, fallback.invoices),
+      payments: safeRecordArray(parsed.payments, fallback.payments),
+      subscriptions: safeRecordArray(parsed.subscriptions, fallback.subscriptions),
+      meetings: safeRecordArray(parsed.meetings, fallback.meetings),
+      notifications: safeRecordArray(parsed.notifications, fallback.notifications),
+      activityLog: safeRecordArray(parsed.activityLog, fallback.activityLog),
       sessions: safeSessions,
     };
   } catch {

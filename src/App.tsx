@@ -45,6 +45,11 @@ import {
   savePersistedState,
 } from './lib/previewStorage';
 import { normalizeDisplayName } from './lib/profile';
+import {
+  canRevokeSession,
+  isQuoteDecidable,
+  recalculateProjectProgress,
+} from './lib/clientHelpers';
 import { WelcomeAuthScreen } from './screens/WelcomeAuthScreen';
 import { HomeDashboardScreen } from './screens/HomeDashboardScreen';
 import { ProjectDetailsScreen, ProjectsScreen } from './screens/ProjectsScreen';
@@ -57,6 +62,7 @@ import { BillingScreen, type BillingSection } from './screens/BillingScreen';
 import { TeamScreen } from './screens/TeamScreen';
 import { BookMeetingSheet } from './components/FeatureWidgets';
 import { AndroidBlueprintPanel } from './components/AndroidBlueprintPanel';
+import { LiveStatusRegion } from './components/VexnovaUI';
 
 type SecondaryRoute =
   | null
@@ -102,6 +108,12 @@ export default function App() {
   const [requestsInitialMode, setRequestsInitialMode] = useState<
     'history' | 'new'
   >('history');
+  const [liveAnnouncement, setLiveAnnouncement] = useState('');
+
+  const announce = (msg: string) => {
+    setLiveAnnouncement('');
+    window.setTimeout(() => setLiveAnnouncement(msg), 20);
+  };
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
@@ -235,6 +247,7 @@ export default function App() {
     setStore(createInitialPersistedState());
     setSecondaryRoute(null);
     setActiveTab('home');
+    announce('Sample preview data reset to defaults.');
   };
 
   const handleSelectTab = (tab: MainTab) => {
@@ -256,6 +269,7 @@ export default function App() {
         displayName || 'Cleared display name'
       ),
     }));
+    announce('Display name updated.');
   };
 
   const handleUpdateAvatar = (avatarUrl: string | null) => {
@@ -314,6 +328,9 @@ export default function App() {
   const handleRevokeSession = (sessionId: string) => {
     setStore((prev) => {
       const target = prev.sessions.find((s) => s.id === sessionId);
+      if (!target || !canRevokeSession(target)) {
+        return prev;
+      }
       return {
         ...prev,
         sessions: prev.sessions.filter((s) => s.id !== sessionId),
@@ -321,10 +338,11 @@ export default function App() {
           prev,
           'Security',
           'Revoked active session',
-          target ? `${target.device} (${target.browserOrApp})` : sessionId
+          `${target.device} (${target.browserOrApp})`
         ),
       };
     });
+    announce('Revoked selected session.');
   };
 
   const handleRevokeOtherSessions = () => {
@@ -338,6 +356,7 @@ export default function App() {
         'Only this browser session remains active'
       ),
     }));
+    announce('Signed out all other devices.');
   };
 
   // Service Requests & Drafts (Module 03)
@@ -555,19 +574,6 @@ export default function App() {
   };
 
   // Projects (Module 02)
-  const recalcProjectProgress = (p: Project): number => {
-    const mTotal = p.milestones.length;
-    const mDone = p.milestones.filter((m) => m.state === 'completed').length;
-    const sTotal = p.tasks.reduce((sum, t) => sum + t.subtasks.length, 0);
-    const sDone = p.tasks.reduce(
-      (sum, t) => sum + t.subtasks.filter((s) => s.completed).length,
-      0
-    );
-    const totalUnits = mTotal + sTotal;
-    if (totalUnits === 0) return p.progressPercent;
-    return Math.round(((mDone + sDone) / totalUnits) * 100);
-  };
-
   const handleToggleSubtask = (
     projectId: string,
     taskId: string,
@@ -606,7 +612,13 @@ export default function App() {
             ...p.updates,
           ],
         };
-        return { ...nextProject, progressPercent: recalcProjectProgress(nextProject) };
+        announce(
+          `${nowDone ? 'Completed' : 'Reopened'} subtask ${toggledLabel}.`
+        );
+        return {
+          ...nextProject,
+          progressPercent: recalculateProjectProgress(nextProject),
+        };
       }),
     }));
   };
@@ -783,7 +795,10 @@ export default function App() {
             ...p.updates,
           ],
         };
-        return { ...nextProject, progressPercent: recalcProjectProgress(nextProject) };
+        return {
+          ...nextProject,
+          progressPercent: recalculateProjectProgress(nextProject),
+        };
       });
       return {
         ...prev,
@@ -908,19 +923,19 @@ export default function App() {
   // Quotes, Revisions, Invoices, Payments & Subscriptions (Modules 03 & 06)
   const handleAcceptQuote = (quoteId: string) => {
     setStore((prev) => {
-      let refCode = '';
-      let linkedReqId: string | undefined;
-      const quotes = prev.quotes.map((q) => {
-        if (q.id !== quoteId) return q;
-        refCode = q.referenceCode;
-        linkedReqId = q.linkedRequestId;
-        return { ...q, status: 'Accepted' as const, decidedAt: 'Today' };
-      });
+      const target = prev.quotes.find((q) => q.id === quoteId);
+      if (!target || !isQuoteDecidable(target.status)) return prev;
+      const refCode = target.referenceCode;
+      const linkedReqId = target.linkedRequestId;
+      const quotes = prev.quotes.map((q) =>
+        q.id === quoteId ? { ...q, status: 'Accepted' as const, decidedAt: 'Today' } : q
+      );
       const requests = linkedReqId
         ? prev.requests.map((r) =>
             r.id === linkedReqId ? { ...r, status: 'Accepted' as const, updatedAt: 'Just now' } : r
           )
         : prev.requests;
+      announce(`${refCode} accepted.`);
       return {
         ...prev,
         quotes,
@@ -928,7 +943,7 @@ export default function App() {
         notifications: appendNotification(
           prev,
           'Billing',
-          `${refCode || 'Quote'} accepted`,
+          `${refCode} accepted`,
           'Our delivery lead will prepare the kickoff invoice shortly.',
           { type: 'billing', section: 'quotes' }
         ),
@@ -938,55 +953,62 @@ export default function App() {
   };
 
   const handleDeclineQuote = (quoteId: string, reason: string) => {
+    const cleanReason = reason.trim().slice(0, 500);
     setStore((prev) => {
-      let refCode = '';
-      const quotes = prev.quotes.map((q) => {
-        if (q.id !== quoteId) return q;
-        refCode = q.referenceCode;
-        return {
-          ...q,
-          status: 'Declined' as const,
-          decisionNote: reason || undefined,
-          decidedAt: 'Today',
-        };
-      });
+      const target = prev.quotes.find((q) => q.id === quoteId);
+      if (!target || !isQuoteDecidable(target.status)) return prev;
+      const refCode = target.referenceCode;
+      const quotes = prev.quotes.map((q) =>
+        q.id === quoteId
+          ? {
+              ...q,
+              status: 'Declined' as const,
+              decisionNote: cleanReason || undefined,
+              decidedAt: 'Today',
+            }
+          : q
+      );
+      announce(`${refCode} declined.`);
       return {
         ...prev,
         quotes,
         notifications: appendNotification(
           prev,
           'Billing',
-          `${refCode || 'Quote'} declined`,
-          reason || 'Your decision has been recorded.',
+          `${refCode} declined`,
+          cleanReason || 'Your decision has been recorded.',
           { type: 'billing', section: 'quotes' }
         ),
-        activityLog: appendActivity(prev, 'Billing', `Declined ${refCode}`, reason || 'No note added'),
+        activityLog: appendActivity(prev, 'Billing', `Declined ${refCode}`, cleanReason || 'No note added'),
       };
     });
   };
 
   const handleRequestQuoteRevision = (quoteId: string, note: string) => {
+    const cleanNote = note.trim().slice(0, 500);
+    if (!cleanNote) return;
     setStore((prev) => {
-      let refCode = '';
-      let linkedReqId: string | undefined;
-      const quotes = prev.quotes.map((q) => {
-        if (q.id !== quoteId) return q;
-        refCode = q.referenceCode;
-        linkedReqId = q.linkedRequestId;
-        return {
-          ...q,
-          status: 'Revision Requested' as const,
-          revisionHistory: [
-            {
-              id: `qr-${Date.now()}`,
-              author: uploaderName,
-              note,
-              createdAt: 'Today',
-            },
-            ...q.revisionHistory,
-          ],
-        };
-      });
+      const target = prev.quotes.find((q) => q.id === quoteId);
+      if (!target || !isQuoteDecidable(target.status)) return prev;
+      const refCode = target.referenceCode;
+      const linkedReqId = target.linkedRequestId;
+      const quotes = prev.quotes.map((q) =>
+        q.id === quoteId
+          ? {
+              ...q,
+              status: 'Revision Requested' as const,
+              revisionHistory: [
+                {
+                  id: `qr-${Date.now()}`,
+                  author: uploaderName,
+                  note: cleanNote,
+                  createdAt: 'Today',
+                },
+                ...q.revisionHistory,
+              ],
+            }
+          : q
+      );
       const requests = linkedReqId
         ? prev.requests.map((r) =>
             r.id === linkedReqId
@@ -994,6 +1016,7 @@ export default function App() {
               : r
           )
         : prev.requests;
+      announce(`Revision requested for ${refCode}.`);
       return {
         ...prev,
         quotes,
@@ -1002,10 +1025,10 @@ export default function App() {
           prev,
           'Request',
           `Revision requested · ${refCode}`,
-          note,
+          cleanNote,
           { type: 'billing', section: 'quotes' }
         ),
-        activityLog: appendActivity(prev, 'Billing', `Requested revision on ${refCode}`, note),
+        activityLog: appendActivity(prev, 'Billing', `Requested revision on ${refCode}`, cleanNote),
       };
     });
   };
@@ -1016,38 +1039,40 @@ export default function App() {
     receiptCode: string
   ) => {
     setStore((prev) => {
-      let refCode = '';
-      let paymentToAdd: PaymentRecord | null = null;
-      const invoices = prev.invoices.map((inv) => {
-        if (inv.id !== invoiceId) return inv;
-        refCode = inv.referenceCode;
-        paymentToAdd = {
-          id: `pay-${Date.now()}`,
-          invoiceId: inv.id,
-          invoiceRef: inv.referenceCode,
-          title: inv.title,
-          amountKes: inv.amountKes,
-          method: 'M-Pesa STK Push',
-          receiptCode,
-          phone,
-          paidAt: 'Today · Just now',
-        };
-        return {
-          ...inv,
-          status: 'Paid' as const,
-          paidAt: 'Today',
-          mpesaPhone: phone,
-          mpesaReceiptCode: receiptCode,
-        };
-      });
+      const target = prev.invoices.find((inv) => inv.id === invoiceId);
+      if (!target || target.status === 'Paid') return prev;
+      const refCode = target.referenceCode;
+      const paymentToAdd: PaymentRecord = {
+        id: `pay-${Date.now()}`,
+        invoiceId: target.id,
+        invoiceRef: target.referenceCode,
+        title: target.title,
+        amountKes: target.amountKes,
+        method: 'M-Pesa STK Push',
+        receiptCode,
+        phone,
+        paidAt: 'Today · Just now',
+      };
+      const invoices = prev.invoices.map((inv) =>
+        inv.id === invoiceId
+          ? {
+              ...inv,
+              status: 'Paid' as const,
+              paidAt: 'Today',
+              mpesaPhone: phone,
+              mpesaReceiptCode: receiptCode,
+            }
+          : inv
+      );
+      announce(`Payment simulated for ${refCode}. Receipt ${receiptCode}.`);
       return {
         ...prev,
         invoices,
-        payments: paymentToAdd ? [paymentToAdd, ...prev.payments] : prev.payments,
+        payments: [paymentToAdd, ...prev.payments],
         notifications: appendNotification(
           prev,
           'Billing',
-          `Payment received · ${refCode || 'Invoice'}`,
+          `Payment received · ${refCode}`,
           `M-Pesa receipt ${receiptCode} (preview simulation).`,
           { type: 'billing', section: 'payments' }
         ),
@@ -1429,7 +1454,8 @@ export default function App() {
     isAuthenticated && secondaryRoute?.type !== 'ticket-detail';
 
   return (
-    <div className="min-h-screen bg-[#050505] text-[#FFFFFF] lg:bg-[radial-gradient(ellipse_at_top_left,_rgba(212,175,55,0.12)_0%,_rgba(10,10,10,0)_45%),radial-gradient(ellipse_at_bottom_right,_rgba(197,155,39,0.08)_0%,_rgba(10,10,10,0)_45%),#050505]">
+    <div className="min-h-screen bg-[#050505] text-[#FFFFFF]">
+      <LiveStatusRegion message={liveAnnouncement} />
       <div className="mx-auto max-w-[1200px] lg:min-h-screen lg:px-10 lg:py-10 flex flex-col lg:flex-row lg:items-center lg:justify-center lg:gap-16">
         {/* Android Device Viewport */}
         <main className="w-full lg:w-[404px] lg:shrink-0">

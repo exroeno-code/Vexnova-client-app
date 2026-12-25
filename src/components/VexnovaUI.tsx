@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -84,18 +84,18 @@ export function SampleDataBanner({
 
 export function ProgressBar({
   percent,
-  accent = 'violet',
+  accent = 'gold',
 }: {
   percent: number;
-  accent?: 'violet' | 'cobalt' | 'emerald';
+  accent?: 'gold' | 'antique' | 'emerald';
 }) {
   const clamped = Math.max(0, Math.min(100, percent));
   const fillClass =
     accent === 'emerald'
       ? 'bg-[#34D399]'
-      : accent === 'cobalt'
+      : accent === 'antique'
       ? 'bg-[#C59B27]'
-      : 'bg-gradient-to-r from-[#D4AF37] to-[#C59B27]';
+      : 'bg-[#D4AF37]';
 
   return (
     <div
@@ -279,6 +279,128 @@ export function ErrorStateView({
         <RefreshCw className="w-4 h-4" />
         <span>Try again</span>
       </button>
+    </div>
+  );
+}
+
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
+
+/**
+ * Accessible modal/bottom sheet wrapper providing role="dialog", aria-modal,
+ * Escape-key close, initial focus placement, Tab focus trapping, and focus
+ * restoration back to the element that triggered the dialog.
+ */
+export function AccessibleSheetModal({
+  titleId,
+  onClose,
+  disableClose = false,
+  centered = false,
+  maxHeightClass = 'max-h-[90vh]',
+  children,
+}: {
+  titleId: string;
+  onClose: () => void;
+  disableClose?: boolean;
+  centered?: boolean;
+  maxHeightClass?: string;
+  children: React.ReactNode;
+}) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const dialogEl = dialogRef.current;
+    if (dialogEl) {
+      const firstFocusable = dialogEl.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      if (firstFocusable) {
+        firstFocusable.focus();
+      } else {
+        dialogEl.focus();
+      }
+    }
+
+    return () => {
+      previousFocusRef.current?.focus();
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !disableClose) {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const focusables = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+      ).filter((el) => el.offsetParent !== null);
+      if (focusables.length === 0) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [disableClose, onClose]);
+
+  return (
+    <div
+      className={`fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex justify-center ${
+        centered ? 'items-center p-4' : 'items-end sm:items-center p-0 sm:p-4'
+      }`}
+      onMouseDown={(event) => {
+        if (!disableClose && event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className={`w-full max-w-[420px] ${
+          centered ? 'rounded-3xl' : 'rounded-t-3xl sm:rounded-3xl'
+        } bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-sheet ${maxHeightClass} overflow-y-auto vex-scroll focus:outline-none`}
+      >
+        {!centered && <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Polite screen-reader announcer for saves, status transitions, and confirmations. */
+export function LiveStatusRegion({ message }: { message: string }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      className="sr-only"
+    >
+      {message}
     </div>
   );
 }

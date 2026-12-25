@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -22,7 +22,11 @@ import {
   generateSampleMpesaReceipt,
   normalizeKenyanMpesaPhone,
 } from '../lib/clientHelpers';
-import { ProgressBar, SampleDataBanner } from '../components/VexnovaUI';
+import {
+  AccessibleSheetModal,
+  ProgressBar,
+  SampleDataBanner,
+} from '../components/VexnovaUI';
 import { WhatsAppRefButton } from '../components/FeatureWidgets';
 
 export type BillingSection = 'quotes' | 'invoices' | 'payments' | 'subscriptions';
@@ -70,6 +74,23 @@ export function BillingScreen({
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [stkPhase, setStkPhase] = useState<StkPhase>('input');
   const [receiptCode, setReceiptCode] = useState<string | null>(null);
+  const stkTimerRef = useRef<number | null>(null);
+  const confirmingRef = useRef(false);
+
+  const clearStkTimer = () => {
+    if (stkTimerRef.current !== null) {
+      window.clearTimeout(stkTimerRef.current);
+      stkTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => clearStkTimer, []);
+
+  const closePaySheet = () => {
+    clearStkTimer();
+    confirmingRef.current = false;
+    setPayingInvoice(null);
+  };
 
   const outstandingKes = invoices
     .filter((i) => i.status !== 'Paid')
@@ -77,6 +98,9 @@ export function BillingScreen({
   const totalPaidKes = payments.reduce((sum, p) => sum + p.amountKes, 0);
 
   const openPaySheet = (inv: ClientInvoice) => {
+    if (inv.status === 'Paid') return;
+    clearStkTimer();
+    confirmingRef.current = false;
     setPayingInvoice(inv);
     setPhoneError(null);
     setStkPhase('input');
@@ -85,7 +109,7 @@ export function BillingScreen({
 
   const handleStartStkPush = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!payingInvoice) return;
+    if (!payingInvoice || payingInvoice.status === 'Paid') return;
     const normalized = normalizeKenyanMpesaPhone(mpesaRawPhone);
     if (!normalized) {
       setPhoneError(
@@ -95,13 +119,18 @@ export function BillingScreen({
     }
     setPhoneError(null);
     setStkPhase('sending');
-    window.setTimeout(() => {
+    clearStkTimer();
+    stkTimerRef.current = window.setTimeout(() => {
       setStkPhase('awaiting_pin');
+      stkTimerRef.current = null;
     }, 850);
   };
 
   const handleConfirmSimulatedPin = () => {
-    if (!payingInvoice) return;
+    if (!payingInvoice || payingInvoice.status === 'Paid' || confirmingRef.current) {
+      return;
+    }
+    confirmingRef.current = true;
     const normalized = normalizeKenyanMpesaPhone(mpesaRawPhone) ?? '254712345678';
     const generated = generateSampleMpesaReceipt();
     setReceiptCode(generated);
@@ -195,7 +224,7 @@ export function BillingScreen({
               role="tab"
               aria-selected={active}
               onClick={() => setSection(tab.id)}
-              className={`min-h-[38px] rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
+              className={`min-h-[44px] rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
                 active
                   ? 'bg-[#D4AF37] text-[#050505]'
                   : 'text-[#A8A294] hover:text-[#FFFFFF]'
@@ -509,7 +538,7 @@ export function BillingScreen({
                       {sub.hoursUsed} / {sub.hoursIncluded} hrs
                     </span>
                   </div>
-                  <ProgressBar percent={pct} accent={pct > 85 ? 'cobalt' : 'emerald'} />
+                  <ProgressBar percent={pct} accent={pct > 85 ? 'antique' : 'emerald'} />
                 </div>
 
                 <ul className="space-y-1 text-xs text-[#E4E2DC] pt-1">
@@ -541,31 +570,44 @@ export function BillingScreen({
 
       {/* Revise / Decline Quote Sheet */}
       {quoteModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-sheet">
-            <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-[17px] font-semibold text-[#FFFFFF]">
-                {quoteModal.mode === 'revise'
-                  ? `Request revision · ${quoteModal.quote.referenceCode}`
-                  : `Decline ${quoteModal.quote.referenceCode}`}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setQuoteModal(null)}
-                aria-label="Close"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-xs text-[#A8A294]">
+        <AccessibleSheetModal
+          titleId="billing-quote-modal-title"
+          onClose={() => setQuoteModal(null)}
+        >
+          <div className="flex items-center justify-between">
+            <h2
+              id="billing-quote-modal-title"
+              className="font-display text-[17px] font-semibold text-[#FFFFFF]"
+            >
               {quoteModal.mode === 'revise'
-                ? 'Your revision note stays logged in this quote’s history.'
-                : 'Share an optional note so VEXNOVA LABS can adjust scope or archive cleanly.'}
-            </p>
+                ? `Request revision · ${quoteModal.quote.referenceCode}`
+                : `Decline ${quoteModal.quote.referenceCode}`}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setQuoteModal(null)}
+              aria-label="Close"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <p className="text-xs text-[#A8A294]">
+            {quoteModal.mode === 'revise'
+              ? 'Your revision note stays logged in this quote’s history.'
+              : 'Share an optional note so VEXNOVA LABS can adjust scope or archive cleanly.'}
+          </p>
+          <div className="space-y-1.5">
+            <label
+              htmlFor="billing-quote-note"
+              className="block text-xs font-medium text-[#E4E2DC]"
+            >
+              {quoteModal.mode === 'revise' ? 'Revision details' : 'Reason (optional)'}
+            </label>
             <textarea
+              id="billing-quote-note"
               rows={3}
+              maxLength={500}
               value={quoteNote}
               onChange={(e) => setQuoteNote(e.target.value)}
               placeholder={
@@ -575,47 +617,62 @@ export function BillingScreen({
               }
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[13px] text-[#FFFFFF] placeholder-[#7A7568] focus:outline-none focus:border-[#D4AF37] resize-none"
             />
-            <button
-              type="button"
-              disabled={quoteModal.mode === 'revise' && !quoteNote.trim()}
-              onClick={() => {
-                if (quoteModal.mode === 'revise') {
-                  onRequestQuoteRevision(quoteModal.quote.id, quoteNote.trim());
-                } else {
-                  onDeclineQuote(quoteModal.quote.id, quoteNote.trim());
-                }
-                setQuoteModal(null);
-              }}
-              className={`w-full min-h-[46px] rounded-xl text-sm font-medium cursor-pointer disabled:opacity-50 ${
-                quoteModal.mode === 'revise'
-                  ? 'bg-[#D4AF37] text-[#050505] hover:bg-[#B8962E]'
-                  : 'bg-[#F87171] text-[#050505] hover:bg-[#FCA5A5]'
-              }`}
-            >
-              {quoteModal.mode === 'revise' ? 'Send revision note' : 'Decline quote'}
-            </button>
           </div>
-        </div>
+          <button
+            type="button"
+            disabled={quoteModal.mode === 'revise' && !quoteNote.trim()}
+            onClick={() => {
+              if (quoteModal.mode === 'revise') {
+                onRequestQuoteRevision(quoteModal.quote.id, quoteNote.trim());
+              } else {
+                onDeclineQuote(quoteModal.quote.id, quoteNote.trim());
+              }
+              setQuoteModal(null);
+            }}
+            className={`w-full min-h-[46px] rounded-xl text-sm font-medium cursor-pointer disabled:opacity-50 ${
+              quoteModal.mode === 'revise'
+                ? 'bg-[#D4AF37] text-[#050505] hover:bg-[#B8962E]'
+                : 'bg-[#F87171] text-[#050505] hover:bg-[#FCA5A5]'
+            }`}
+          >
+            {quoteModal.mode === 'revise' ? 'Send revision note' : 'Decline quote'}
+          </button>
+        </AccessibleSheetModal>
       )}
 
       {/* M-Pesa STK Push Simulation Sheet */}
       {payingInvoice && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-sheet">
-            <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-[17px] font-semibold text-[#FFFFFF]">
-                M-Pesa checkout (preview)
-              </h2>
-              <button
-                type="button"
-                onClick={() => setPayingInvoice(null)}
-                aria-label="Close"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+        <AccessibleSheetModal
+          titleId="mpesa-checkout-title"
+          onClose={closePaySheet}
+        >
+          <div className="flex items-center justify-between">
+            <h2
+              id="mpesa-checkout-title"
+              className="font-display text-[17px] font-semibold text-[#FFFFFF]"
+            >
+              M-Pesa checkout (preview)
+            </h2>
+            <button
+              type="button"
+              onClick={closePaySheet}
+              aria-label="Close"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div aria-live="polite" className="sr-only">
+            {stkPhase === 'sending'
+              ? 'Sending simulated M-Pesa prompt'
+              : stkPhase === 'awaiting_pin'
+              ? 'Awaiting simulated PIN confirmation'
+              : stkPhase === 'paid' && receiptCode
+              ? `Payment simulated. Receipt ${receiptCode}`
+              : stkPhase === 'failed'
+              ? 'Simulated payment cancelled'
+              : ''}
+          </div>
 
             {stkPhase === 'input' && (
               <form onSubmit={handleStartStkPush} className="space-y-3.5">
@@ -761,15 +818,14 @@ export function BillingScreen({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setPayingInvoice(null)}
-                  className="w-full min-h-[42px] rounded-xl bg-white/[0.06] text-xs font-medium text-[#FFFFFF] cursor-pointer"
+                  onClick={closePaySheet}
+                  className="w-full min-h-[44px] rounded-xl bg-white/[0.06] text-xs font-medium text-[#FFFFFF] cursor-pointer"
                 >
                   Done
                 </button>
               </div>
             )}
-          </div>
-        </div>
+        </AccessibleSheetModal>
       )}
     </div>
   );

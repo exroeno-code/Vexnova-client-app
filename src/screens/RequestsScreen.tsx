@@ -21,6 +21,7 @@ import type {
 } from '../domain/models';
 import { formatKes } from '../lib/clientHelpers';
 import {
+  AccessibleSheetModal,
   EmptyStateView,
   ErrorStateView,
   RequestStatusLabel,
@@ -746,31 +747,44 @@ export function RequestsScreen({
 
       {/* Proposal Revision / Decline Modal */}
       {modalQuote && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-sheet">
-            <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-[17px] font-semibold text-[#FFFFFF]">
-                {modalQuote.mode === 'revise'
-                  ? `Request revision · ${modalQuote.quote.referenceCode}`
-                  : `Decline ${modalQuote.quote.referenceCode}`}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setModalQuote(null)}
-                aria-label="Close"
-                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-xs text-[#A8A294]">
+        <AccessibleSheetModal
+          titleId="request-quote-modal-title"
+          onClose={() => setModalQuote(null)}
+        >
+          <div className="flex items-center justify-between">
+            <h2
+              id="request-quote-modal-title"
+              className="font-display text-[17px] font-semibold text-[#FFFFFF]"
+            >
               {modalQuote.mode === 'revise'
-                ? 'Your note stays attached to this quote’s revision history so prior terms are preserved.'
-                : 'Optionally share a short reason for declining this proposal.'}
-            </p>
+                ? `Request revision · ${modalQuote.quote.referenceCode}`
+                : `Decline ${modalQuote.quote.referenceCode}`}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setModalQuote(null)}
+              aria-label="Close"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <p className="text-xs text-[#A8A294]">
+            {modalQuote.mode === 'revise'
+              ? 'Your note stays attached to this quote’s revision history so prior terms are preserved.'
+              : 'Optionally share a short reason for declining this proposal.'}
+          </p>
+          <div className="space-y-1.5">
+            <label
+              htmlFor="request-quote-modal-note"
+              className="block text-xs font-medium text-[#E4E2DC]"
+            >
+              {modalQuote.mode === 'revise' ? 'Revision details' : 'Reason (optional)'}
+            </label>
             <textarea
+              id="request-quote-modal-note"
               rows={3}
+              maxLength={500}
               value={modalNote}
               onChange={(e) => setModalNote(e.target.value)}
               placeholder={
@@ -780,27 +794,27 @@ export function RequestsScreen({
               }
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#141414] border border-[#2B2820] text-[13px] text-[#FFFFFF] placeholder-[#7A7568] focus:outline-none focus:border-[#D4AF37] resize-none"
             />
-            <button
-              type="button"
-              disabled={modalQuote.mode === 'revise' && !modalNote.trim()}
-              onClick={() => {
-                if (modalQuote.mode === 'revise') {
-                  onRequestQuoteRevision(modalQuote.quote.id, modalNote.trim());
-                } else {
-                  onDeclineQuote(modalQuote.quote.id, modalNote.trim());
-                }
-                setModalQuote(null);
-              }}
-              className={`w-full min-h-[46px] rounded-xl text-sm font-medium cursor-pointer disabled:opacity-50 ${
-                modalQuote.mode === 'revise'
-                  ? 'bg-[#D4AF37] text-[#050505] hover:bg-[#B8962E]'
-                  : 'bg-[#F87171] text-[#050505] hover:bg-[#FCA5A5]'
-              }`}
-            >
-              {modalQuote.mode === 'revise' ? 'Send revision note' : 'Decline proposal'}
-            </button>
           </div>
-        </div>
+          <button
+            type="button"
+            disabled={modalQuote.mode === 'revise' && !modalNote.trim()}
+            onClick={() => {
+              if (modalQuote.mode === 'revise') {
+                onRequestQuoteRevision(modalQuote.quote.id, modalNote.trim());
+              } else {
+                onDeclineQuote(modalQuote.quote.id, modalNote.trim());
+              }
+              setModalQuote(null);
+            }}
+            className={`w-full min-h-[46px] rounded-xl text-sm font-medium cursor-pointer disabled:opacity-50 ${
+              modalQuote.mode === 'revise'
+                ? 'bg-[#D4AF37] text-[#050505] hover:bg-[#B8962E]'
+                : 'bg-[#F87171] text-[#050505] hover:bg-[#FCA5A5]'
+            }`}
+          >
+            {modalQuote.mode === 'revise' ? 'Send revision note' : 'Decline proposal'}
+          </button>
+        </AccessibleSheetModal>
       )}
     </div>
   );

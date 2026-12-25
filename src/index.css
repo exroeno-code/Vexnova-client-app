@@ -2,7 +2,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-obsidian: #050505;
+  --color-canvas: #050505;
   --color-surface: #0D0D0D;
   --color-surface-elevated: #141414;
   --color-surface-high: #1C1C1A;
@@ -11,10 +11,11 @@
   --color-ink-primary: #FFFFFF;
   --color-ink-secondary: #E4E2DC;
   --color-ink-muted: #A8A294;
-  --color-brand-violet: #D4AF37;
-  --color-brand-violet-soft: #F0D57A;
-  --color-brand-cobalt: #C59B27;
-  --color-brand-cobalt-soft: #E5C76B;
+  --color-brand-gold: #D4AF37;
+  --color-brand-gold-hover: #B8962E;
+  --color-brand-champagne: #F0D57A;
+  --color-brand-antique: #C59B27;
+  --color-brand-gold-soft: #E5C76B;
   --color-state-success: #10B981;
   --color-state-warning: #FBBF24;
   --color-state-danger: #F87171;
@@ -28,12 +29,17 @@
   html,
   body {
     font-family: var(--font-sans);
-    background-color: #050505;
-    color: #FFFFFF;
+    background-color: var(--color-canvas);
+    color: var(--color-ink-primary);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     letter-spacing: 0.005em;
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-brand-gold);
+    outline-offset: 2px;
   }
 
   h1,
