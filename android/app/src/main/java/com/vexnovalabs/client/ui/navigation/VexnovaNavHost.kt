@@ -204,7 +204,8 @@ fun VexnovaAppShell(viewModel: MainViewModel) {
                 SupportScreen(
                     tickets = uiState.tickets,
                     onBack = { navController.popBackStack() },
-                    onSelectTicket = { id -> navController.navigate(VexnovaRoute.TicketDetail.create(id)) }
+                    onSelectTicket = { id -> navController.navigate(VexnovaRoute.TicketDetail.create(id)) },
+                    onCreateTicket = viewModel::createSupportTicket
                 )
             }
             composable(
@@ -259,10 +260,13 @@ fun VexnovaAppShell(viewModel: MainViewModel) {
                     commPrefs = uiState.commPrefs,
                     activityLog = uiState.activityLog,
                     sessions = uiState.sessions,
+                    onUpdateDisplayName = viewModel::updateDisplayName,
                     onUpdateOrganization = viewModel::updateOrganization,
                     onUpdatePreferences = viewModel::updateAlertPreferences,
                     onUpdateCommPrefs = viewModel::updateCommPrefs,
                     onRevokeSession = viewModel::revokeSession,
+                    onRevokeOtherSessions = viewModel::revokeOtherSessions,
+                    onResetPreviewData = viewModel::resetPreviewData,
                     onOpenBilling = { navController.navigate(VexnovaRoute.Billing.route) },
                     onOpenTeam = { navController.navigate(VexnovaRoute.Team.route) },
                     onOpenSupport = { navController.navigate(VexnovaRoute.Support.route) },

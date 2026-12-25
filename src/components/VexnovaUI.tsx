@@ -229,19 +229,19 @@ export function EmptyStateView({
   onAction?: () => void;
 }) {
   return (
-    <div className="rounded-2xl bg-[#151821] border border-white/[0.08] px-6 py-10 text-center flex flex-col items-center animate-vex-fade">
-      <div className="w-11 h-11 rounded-full bg-white/[0.05] flex items-center justify-center text-[#9AA0B2] mb-4">
+    <div className="rounded-2xl bg-[#17171A] border border-[#27272A] px-6 py-10 text-center flex flex-col items-center animate-vex-fade">
+      <div className="w-11 h-11 rounded-full bg-white/[0.05] flex items-center justify-center text-[#A1A1AA] mb-4">
         <Inbox className="w-5 h-5" />
       </div>
-      <h3 className="text-[15px] font-semibold text-[#F3F4F8] mb-1.5">{title}</h3>
-      <p className="text-xs leading-relaxed text-[#848B9F] max-w-[260px] mb-5">
+      <h3 className="text-[15px] font-semibold text-[#FAFAFA] mb-1.5">{title}</h3>
+      <p className="text-xs leading-relaxed text-[#A1A1AA] max-w-[260px] mb-5">
         {description}
       </p>
       {actionLabel && onAction && (
         <button
           type="button"
           onClick={onAction}
-          className="min-h-[44px] px-5 rounded-xl bg-[#7C6AE6] text-white text-sm font-medium hover:bg-[#6D5BD6] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+          className="min-h-[44px] px-5 rounded-xl bg-[#7C3AED] text-white text-sm font-medium hover:bg-[#6D28D9] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
         >
           {actionLabel}
         </button>
@@ -261,20 +261,20 @@ export function ErrorStateView({
 }) {
   return (
     <div
-      className="rounded-2xl bg-[#151821] border border-[#F87171]/25 px-6 py-9 text-center flex flex-col items-center animate-vex-fade"
+      className="rounded-2xl bg-[#17171A] border border-[#F87171]/25 px-6 py-9 text-center flex flex-col items-center animate-vex-fade"
       role="alert"
     >
       <div className="w-11 h-11 rounded-full bg-[#F87171]/10 flex items-center justify-center text-[#F87171] mb-4">
         <AlertCircle className="w-5 h-5" />
       </div>
-      <h3 className="text-[15px] font-semibold text-[#F3F4F8] mb-1.5">{title}</h3>
-      <p className="text-xs leading-relaxed text-[#9AA0B2] max-w-[270px] mb-5">
+      <h3 className="text-[15px] font-semibold text-[#FAFAFA] mb-1.5">{title}</h3>
+      <p className="text-xs leading-relaxed text-[#A1A1AA] max-w-[270px] mb-5">
         {description}
       </p>
       <button
         type="button"
         onClick={onRetry}
-        className="min-h-[44px] px-5 rounded-xl bg-white/[0.08] border border-white/[0.12] text-[#F3F4F8] text-sm font-medium hover:bg-white/[0.12] active:scale-[0.98] transition-all inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+        className="min-h-[44px] px-5 rounded-xl bg-[#1F1F23] border border-[#27272A] text-[#FAFAFA] text-sm font-medium hover:border-white/[0.2] active:scale-[0.98] transition-all inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
       >
         <RefreshCw className="w-4 h-4" />
         <span>Try again</span>

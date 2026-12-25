@@ -310,6 +310,25 @@ class MainViewModel(
         logActivity("Security", "Revoked session", sessionId)
     }
 
+    fun revokeOtherSessions() {
+        _state.update { s -> s.copy(sessions = s.sessions.filter { it.isCurrent }) }
+        logActivity("Security", "Signed out other devices", "Kept current session active")
+    }
+
+    fun resetPreviewData() {
+        _state.value = ClientUiSnapshot(
+            isAuthenticated = true,
+            projects = SampleDataSource.projects,
+            requests = SampleDataSource.requests,
+            tickets = SampleDataSource.tickets,
+            team = SampleDataSource.team,
+            quotes = SampleDataSource.quotes,
+            invoices = SampleDataSource.invoices,
+            meetings = SampleDataSource.meetings
+        )
+        logActivity("System", "Reset preview data", "Restored sample records")
+    }
+
     fun toggleNotificationRead(notificationId: String) {
         _state.update { s -> s.copy(notifications = s.notifications.map { if (it.id == notificationId) it.copy(isRead = !it.isRead) else it }) }
     }

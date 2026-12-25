@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FileText,
   FolderKanban,
@@ -40,9 +40,11 @@ import {
 } from './data/sampleData';
 import {
   clearPersistedState,
+  isSafeAvatarUrl,
   loadPersistedState,
   savePersistedState,
 } from './lib/previewStorage';
+import { normalizeDisplayName } from './lib/profile';
 import { WelcomeAuthScreen } from './screens/WelcomeAuthScreen';
 import { HomeDashboardScreen } from './screens/HomeDashboardScreen';
 import { ProjectDetailsScreen, ProjectsScreen } from './screens/ProjectsScreen';
@@ -101,9 +103,17 @@ export default function App() {
     'history' | 'new'
   >('history');
 
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     savePersistedState(store);
   }, [store]);
+
+  useEffect(() => {
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [activeTab, secondaryRoute]);
 
   const {
     isAuthenticated,
@@ -221,6 +231,7 @@ export default function App() {
 
   const handleResetPreviewData = () => {
     clearPersistedState();
+    setMeetingSheetTarget(null);
     setStore(createInitialPersistedState());
     setSecondaryRoute(null);
     setActiveTab('home');
@@ -233,7 +244,8 @@ export default function App() {
   };
 
   // Profile, Organization, Comm Prefs, Sessions (Module 07)
-  const handleUpdateDisplayName = (displayName: string) => {
+  const handleUpdateDisplayName = (rawDisplayName: string) => {
+    const displayName = normalizeDisplayName(rawDisplayName);
     setStore((prev) => ({
       ...prev,
       profile: { ...prev.profile, displayName },
@@ -247,6 +259,9 @@ export default function App() {
   };
 
   const handleUpdateAvatar = (avatarUrl: string | null) => {
+    if (avatarUrl !== null && !isSafeAvatarUrl(avatarUrl)) {
+      return;
+    }
     setStore((prev) => ({
       ...prev,
       profile: { ...prev.profile, avatarUrl },
@@ -1427,7 +1442,7 @@ export default function App() {
             </div>
 
             {/* Scrollable Screen Body */}
-            <div className="flex-1 overflow-y-auto vex-scroll">
+            <div ref={scrollContainerRef} className="flex-1 overflow-y-auto vex-scroll">
               {renderAppScreen()}
             </div>
 

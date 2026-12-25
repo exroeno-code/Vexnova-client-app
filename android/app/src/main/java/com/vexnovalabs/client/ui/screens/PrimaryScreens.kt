@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -342,18 +343,8 @@ fun ProjectDetailScreen(
             Spacer(Modifier.height(6.dp))
             TextButton(onClick = onOpenTeam) { Text("Manage company team access") }
             Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ProjectDetailSection.entries.take(3).forEach { sec ->
-                    FilterChip(
-                        selected = activeSection == sec,
-                        onClick = { activeSection = sec },
-                        label = { Text(sec.label, maxLines = 1) }
-                    )
-                }
-            }
-            Spacer(Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ProjectDetailSection.entries.drop(3).forEach { sec ->
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(ProjectDetailSection.entries) { sec ->
                     FilterChip(
                         selected = activeSection == sec,
                         onClick = { activeSection = sec },

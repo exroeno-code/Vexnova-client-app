@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -170,8 +171,8 @@ fun BillingScreen(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                BillingTab.entries.forEach { tab ->
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(BillingTab.entries) { tab ->
                     FilterChip(
                         selected = activeTab == tab,
                         onClick = { activeTab = tab },

@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -11,6 +12,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.vexnovalabs.client.data.sample.DISPLAY_NAME_MAX_LENGTH
+import com.vexnovalabs.client.data.sample.normalizeDisplayName
 import com.vexnovalabs.client.domain.model.*
 import com.vexnovalabs.client.ui.theme.*
 
@@ -211,10 +214,16 @@ fun RequestsScreen(
 fun SupportScreen(
     tickets: List<SupportTicket>,
     onBack: () -> Unit,
-    onSelectTicket: (String) -> Unit
+    onSelectTicket: (String) -> Unit,
+    onCreateTicket: (NewSupportTicketInput) -> Unit
 ) {
     var statusFilter by remember { mutableStateOf<TicketStatus?>(null) }
     var categoryFilter by remember { mutableStateOf<SupportCategory?>(null) }
+    var showNewTicket by remember { mutableStateOf(false) }
+    var subject by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf(SupportCategory.Technical) }
+    var priority by remember { mutableStateOf(TicketPriority.Standard) }
 
     val filtered = tickets.filter { t ->
         (statusFilter == null || t.status == statusFilter) &&
@@ -227,19 +236,26 @@ fun SupportScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            TextButton(onClick = onBack) { Text("Back") }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onBack) { Text("Back") }
+                Button(onClick = { showNewTicket = true }) { Text("New ticket") }
+            }
             Text("Support", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(selected = statusFilter == null, onClick = { statusFilter = null }, label = { Text("All") })
-                TicketStatus.entries.forEach { st ->
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                item {
+                    FilterChip(selected = statusFilter == null, onClick = { statusFilter = null }, label = { Text("All") })
+                }
+                items(TicketStatus.entries) { st ->
                     FilterChip(selected = statusFilter == st, onClick = { statusFilter = st }, label = { Text(st.label, maxLines = 1) })
                 }
             }
             Spacer(Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(selected = categoryFilter == null, onClick = { categoryFilter = null }, label = { Text("Any category") })
-                listOf(SupportCategory.Technical, SupportCategory.Security, SupportCategory.Billing).forEach { cat ->
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                item {
+                    FilterChip(selected = categoryFilter == null, onClick = { categoryFilter = null }, label = { Text("Any category") })
+                }
+                items(SupportCategory.entries) { cat ->
                     FilterChip(selected = categoryFilter == cat, onClick = { categoryFilter = cat }, label = { Text(cat.label, maxLines = 1) })
                 }
             }
@@ -257,6 +273,49 @@ fun SupportScreen(
                 }
             }
         }
+    }
+
+    if (showNewTicket) {
+        AlertDialog(
+            onDismissRequest = { showNewTicket = false },
+            title = { Text("New support ticket") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = subject, onValueChange = { subject = it }, label = { Text("Subject") }, modifier = Modifier.fillMaxWidth())
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(SupportCategory.entries) { cat ->
+                            FilterChip(selected = category == cat, onClick = { category = cat }, label = { Text(cat.label, maxLines = 1) })
+                        }
+                    }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(TicketPriority.entries) { pr ->
+                            FilterChip(selected = priority == pr, onClick = { priority = pr }, label = { Text(pr.label, maxLines = 1) })
+                        }
+                    }
+                    OutlinedTextField(value = message, onValueChange = { message = it }, label = { Text("Describe the issue") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (subject.isNotBlank() && message.isNotBlank()) {
+                        onCreateTicket(
+                            NewSupportTicketInput(
+                                subject = subject.trim(),
+                                category = category,
+                                priority = priority,
+                                message = message.trim()
+                            )
+                        )
+                        subject = ""
+                        message = ""
+                        showNewTicket = false
+                    }
+                }) { Text("Submit ticket") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNewTicket = false }) { Text("Cancel") }
+            }
+        )
     }
 }
 
@@ -344,11 +403,27 @@ fun NotificationsScreen(
             }
             Text("Notifications", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(selected = !unreadOnly && categoryFilter == null, onClick = { unreadOnly = false; categoryFilter = null }, label = { Text("All") })
-                FilterChip(selected = unreadOnly, onClick = { unreadOnly = !unreadOnly }, label = { Text("Unread") })
-                FilterChip(selected = categoryFilter == NotificationCategory.Project, onClick = { categoryFilter = if (categoryFilter == NotificationCategory.Project) null else NotificationCategory.Project }, label = { Text("Project") })
-                FilterChip(selected = categoryFilter == NotificationCategory.Billing, onClick = { categoryFilter = if (categoryFilter == NotificationCategory.Billing) null else NotificationCategory.Billing }, label = { Text("Billing") })
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                item {
+                    FilterChip(selected = !unreadOnly && categoryFilter == null, onClick = { unreadOnly = false; categoryFilter = null }, label = { Text("All") })
+                }
+                item {
+                    FilterChip(selected = unreadOnly, onClick = { unreadOnly = !unreadOnly }, label = { Text("Unread") })
+                }
+                items(
+                    listOf(
+                        NotificationCategory.Project to "Project",
+                        NotificationCategory.Request to "Request",
+                        NotificationCategory.Support to "Support",
+                        NotificationCategory.Billing to "Billing"
+                    )
+                ) { (cat, label) ->
+                    FilterChip(
+                        selected = categoryFilter == cat,
+                        onClick = { categoryFilter = if (categoryFilter == cat) null else cat },
+                        label = { Text(label, maxLines = 1) }
+                    )
+                }
             }
         }
         items(filtered, key = { it.id }) { item ->
@@ -380,20 +455,27 @@ fun AccountScreen(
     commPrefs: CommunicationPreferences,
     activityLog: List<AccountActivityEvent>,
     sessions: List<ActiveSession>,
+    onUpdateDisplayName: (String) -> Unit,
     onUpdateOrganization: (OrganizationSettings) -> Unit,
     onUpdatePreferences: ((LocalClientPreferences) -> LocalClientPreferences) -> Unit,
     onUpdateCommPrefs: ((CommunicationPreferences) -> CommunicationPreferences) -> Unit,
     onRevokeSession: (String) -> Unit,
+    onRevokeOtherSessions: () -> Unit,
+    onResetPreviewData: () -> Unit,
     onOpenBilling: () -> Unit,
     onOpenTeam: () -> Unit,
     onOpenSupport: () -> Unit,
     onSignOut: () -> Unit
 ) {
+    var showNameDialog by remember { mutableStateOf(false) }
     var showOrgDialog by remember { mutableStateOf(false) }
     var showActivityDialog by remember { mutableStateOf(false) }
+    var showResetDialog by remember { mutableStateOf(false) }
+    var draftDisplayName by remember(profile.displayName) { mutableStateOf(profile.displayName) }
     var companyName by remember(organization) { mutableStateOf(organization.companyName) }
     var billingEmail by remember(organization) { mutableStateOf(organization.billingEmail) }
     var phone by remember(organization) { mutableStateOf(organization.phone) }
+    val otherSessionsCount = sessions.count { !it.isCurrent }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -410,7 +492,13 @@ fun AccountScreen(
                 border = BorderStroke(1.dp, OutlineSubtle)
             ) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(profile.displayName.ifBlank { "No display name set" }, style = MaterialTheme.typography.titleLarge)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(profile.displayName.ifBlank { "No display name set" }, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                        TextButton(onClick = {
+                            draftDisplayName = profile.displayName
+                            showNameDialog = true
+                        }) { Text("Edit") }
+                    }
                     Text(profile.email, style = MaterialTheme.typography.bodySmall)
                     Text("${organization.companyName} · Local preview", style = MaterialTheme.typography.bodySmall, color = BrandVioletSoft)
                     Text("public.profiles stores only display_name (max 80 chars)", style = MaterialTheme.typography.labelMedium)
@@ -480,7 +568,14 @@ fun AccountScreen(
             }
         }
         item {
-            Text("Active sessions (${sessions.size})", style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Active sessions (${sessions.size})", style = MaterialTheme.typography.titleMedium)
+                if (otherSessionsCount > 0) {
+                    TextButton(onClick = onRevokeOtherSessions) {
+                        Text("Sign out others", color = StateDanger)
+                    }
+                }
+            }
         }
         items(sessions, key = { it.id }) { sess ->
             Surface(
@@ -508,12 +603,66 @@ fun AccountScreen(
             }
         }
         item {
+            OutlinedButton(
+                onClick = { showResetDialog = true },
+                modifier = Modifier.fillMaxWidth().height(46.dp)
+            ) { Text("Reset sample preview data") }
+            Spacer(Modifier.height(8.dp))
             Button(
                 onClick = onSignOut,
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = SurfaceHigh, contentColor = StateDanger)
             ) { Text("Sign out") }
         }
+    }
+
+    if (showNameDialog) {
+        val normalized = normalizeDisplayName(draftDisplayName)
+        AlertDialog(
+            onDismissRequest = { showNameDialog = false },
+            title = { Text("Personal details") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(
+                        value = draftDisplayName,
+                        onValueChange = { if (it.length <= DISPLAY_NAME_MAX_LENGTH) draftDisplayName = it },
+                        label = { Text("Display name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        "${normalized.length}/$DISPLAY_NAME_MAX_LENGTH characters · Matches public.profiles constraint",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onUpdateDisplayName(normalized)
+                    showNameDialog = false
+                }) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNameDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (showResetDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetDialog = false },
+            title = { Text("Reset preview data?") },
+            text = { Text("Restores sample projects, drafts, comments, billing records, and sessions.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onResetPreviewData()
+                    showResetDialog = false
+                }) { Text("Reset", color = StateDanger) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetDialog = false }) { Text("Cancel") }
+            }
+        )
     }
 
     if (showOrgDialog) {

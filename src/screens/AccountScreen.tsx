@@ -134,13 +134,23 @@ export function AccountScreen({
   const handleAvatarSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const allowedTypes = new Set(['image/png', 'image/jpeg', 'image/webp']);
+    if (!allowedTypes.has(file.type)) {
+      setAvatarNotice('Use a PNG, JPEG, or WebP image for profile photos.');
+      e.target.value = '';
+      return;
+    }
     if (file.size > 1.5 * 1024 * 1024) {
       setAvatarNotice('Choose an image under 1.5 MB for local preview storage.');
+      e.target.value = '';
       return;
     }
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
+      if (
+        typeof reader.result === 'string' &&
+        /^data:image\/(png|jpeg|webp);base64,/.test(reader.result)
+      ) {
         onUpdateAvatar(reader.result);
         setAvatarNotice('Profile photo updated locally.');
       }
@@ -175,7 +185,7 @@ export function AccountScreen({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/png,image/jpeg,image/webp"
               onChange={handleAvatarSelected}
               className="sr-only"
             />
@@ -207,7 +217,15 @@ export function AccountScreen({
           )}
         </div>
         {avatarNotice && (
-          <p className="text-[11px] text-[#10B981]">{avatarNotice}</p>
+          <p
+            className={`text-[11px] ${
+              avatarNotice.startsWith('Choose') || avatarNotice.startsWith('Use')
+                ? 'text-[#FBBF24]'
+                : 'text-[#10B981]'
+            }`}
+          >
+            {avatarNotice}
+          </p>
         )}
       </section>
 
