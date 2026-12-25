@@ -276,6 +276,14 @@ fun ProjectsScreen(
     }
 }
 
+private enum class ProjectDetailSection(val label: String) {
+    Overview("Overview"),
+    Tasks("Tasks"),
+    Discuss("Discuss"),
+    Deliverables("Deliverables"),
+    Files("Files")
+}
+
 @Composable
 fun ProjectDetailScreen(
     project: Project,
@@ -286,16 +294,21 @@ fun ProjectDetailScreen(
     onApproveMilestone: (String) -> Unit,
     onRequestChanges: (String, String) -> Unit,
     onRateMilestone: (String, Int, String) -> Unit,
+    onToggleSubtask: (String, String) -> Unit,
+    onAddComment: (String) -> Unit,
+    onAcceptDeliverable: (String) -> Unit,
     onAddSampleFile: (String) -> Unit,
     onRemoveFile: (String) -> Unit
 ) {
+    var activeSection by remember { mutableStateOf(ProjectDetailSection.Overview) }
     var changesMilestone by remember { mutableStateOf<ProjectMilestone?>(null) }
     var changeNote by remember { mutableStateOf("") }
+    var commentDraft by remember { mutableStateOf("") }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             TextButton(onClick = onBack) { Text("Back to Projects") }
@@ -310,70 +323,200 @@ fun ProjectDetailScreen(
             }
             Spacer(Modifier.height(6.dp))
             TextButton(onClick = onOpenTeam) { Text("Manage company team access") }
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ProjectDetailSection.entries.take(3).forEach { sec ->
+                    FilterChip(
+                        selected = activeSection == sec,
+                        onClick = { activeSection = sec },
+                        label = { Text(sec.label, maxLines = 1) }
+                    )
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ProjectDetailSection.entries.drop(3).forEach { sec ->
+                    FilterChip(
+                        selected = activeSection == sec,
+                        onClick = { activeSection = sec },
+                        label = { Text(sec.label, maxLines = 1) }
+                    )
+                }
+            }
         }
-        item {
-            Text("Milestones", style = MaterialTheme.typography.titleMedium)
-        }
-        items(project.milestones, key = { it.id }) { milestone ->
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = SurfaceElevated,
-                border = BorderStroke(1.dp, OutlineSubtle)
-            ) {
-                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("${milestone.state.label} · ${milestone.targetDate}", style = MaterialTheme.typography.labelMedium, color = BrandVioletSoft)
-                    Text(milestone.title, style = MaterialTheme.typography.titleMedium)
-                    Text(milestone.summary, style = MaterialTheme.typography.bodySmall)
-                    if (milestone.changeRequestNote != null) {
-                        Text("Changes requested: ${milestone.changeRequestNote}", style = MaterialTheme.typography.bodySmall, color = StateWarning)
-                    }
-                    if (milestone.state == MilestoneState.AwaitingApproval) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { onApproveMilestone(milestone.id) }, modifier = Modifier.weight(1f)) {
-                                Text("Approve")
+
+        when (activeSection) {
+            ProjectDetailSection.Overview -> {
+                item { Text("Milestones", style = MaterialTheme.typography.titleMedium) }
+                items(project.milestones, key = { it.id }) { milestone ->
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = SurfaceElevated,
+                        border = BorderStroke(1.dp, OutlineSubtle)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("${milestone.state.label} · ${milestone.targetDate}", style = MaterialTheme.typography.labelMedium, color = BrandVioletSoft)
+                            Text(milestone.title, style = MaterialTheme.typography.titleMedium)
+                            Text(milestone.summary, style = MaterialTheme.typography.bodySmall)
+                            if (milestone.changeRequestNote != null) {
+                                Text("Changes requested: ${milestone.changeRequestNote}", style = MaterialTheme.typography.bodySmall, color = StateWarning)
                             }
-                            OutlinedButton(onClick = { changesMilestone = milestone }, modifier = Modifier.weight(1f)) {
-                                Text("Request changes")
+                            if (milestone.state == MilestoneState.AwaitingApproval) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(onClick = { onApproveMilestone(milestone.id) }, modifier = Modifier.weight(1f)) {
+                                        Text("Approve")
+                                    }
+                                    OutlinedButton(onClick = { changesMilestone = milestone }, modifier = Modifier.weight(1f)) {
+                                        Text("Request changes")
+                                    }
+                                }
+                            }
+                            if (milestone.state == MilestoneState.Completed) {
+                                ServiceRatingCard(
+                                    prompt = "Rate this milestone delivery",
+                                    existingRating = milestone.rating,
+                                    onSubmit = { stars, comment -> onRateMilestone(milestone.id, stars, comment) }
+                                )
                             }
                         }
                     }
-                    if (milestone.state == MilestoneState.Completed) {
-                        ServiceRatingCard(
-                            prompt = "Rate this milestone delivery",
-                            existingRating = milestone.rating,
-                            onSubmit = { stars, comment -> onRateMilestone(milestone.id, stars, comment) }
+                }
+                if (project.updates.isNotEmpty()) {
+                    item { Text("Activity history", style = MaterialTheme.typography.titleMedium) }
+                    items(project.updates, key = { it.id }) { upd ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = SurfaceDark,
+                            border = BorderStroke(1.dp, OutlineSubtle)
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("${upd.author} · ${upd.dateLabel}", style = MaterialTheme.typography.labelMedium, color = BrandCobaltSoft)
+                                Text(upd.note, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            }
+            ProjectDetailSection.Tasks -> {
+                if (project.tasks.isEmpty()) {
+                    item { Text("No tasks assigned yet.", style = MaterialTheme.typography.bodySmall) }
+                } else {
+                    items(project.tasks, key = { it.id }) { task ->
+                        val done = task.subtasks.count { it.completed }
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = SurfaceElevated,
+                            border = BorderStroke(1.dp, OutlineSubtle)
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(task.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                                    Text("$done/${task.subtasks.size}", style = MaterialTheme.typography.labelMedium, color = BrandVioletSoft)
+                                }
+                                Text("${task.assignee} · Due ${task.dueDate}", style = MaterialTheme.typography.bodySmall)
+                                task.subtasks.forEach { st ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().clickable { onToggleSubtask(task.id, st.id) },
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Checkbox(
+                                            checked = st.completed,
+                                            onCheckedChange = { onToggleSubtask(task.id, st.id) }
+                                        )
+                                        Text(st.title, style = MaterialTheme.typography.bodyMedium, color = if (st.completed) InkMuted else InkPrimary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            ProjectDetailSection.Discuss -> {
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = commentDraft,
+                            onValueChange = { commentDraft = it },
+                            placeholder = { Text("Add a project comment...") },
+                            modifier = Modifier.weight(1f)
                         )
+                        Button(onClick = {
+                            if (commentDraft.isNotBlank()) {
+                                onAddComment(commentDraft.trim())
+                                commentDraft = ""
+                            }
+                        }) { Text("Post") }
+                    }
+                }
+                items(project.comments, key = { it.id }) { comment ->
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (comment.isFromCustomer) BrandViolet else SurfaceElevated,
+                        border = BorderStroke(1.dp, OutlineSubtle)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("${comment.author} · ${comment.createdAt}", style = MaterialTheme.typography.labelMedium, color = InkPrimary.copy(alpha = 0.8f))
+                            Text(comment.body, style = MaterialTheme.typography.bodyMedium, color = InkPrimary)
+                        }
+                    }
+                }
+            }
+            ProjectDetailSection.Deliverables -> {
+                if (project.deliverables.isEmpty()) {
+                    item { Text("No deliverables published yet.", style = MaterialTheme.typography.bodySmall) }
+                } else {
+                    items(project.deliverables, key = { it.id }) { dlv ->
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = SurfaceElevated,
+                            border = BorderStroke(1.dp, OutlineSubtle)
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("${dlv.version} · ${dlv.status.label} · ${dlv.deliveredAt}", style = MaterialTheme.typography.labelMedium, color = if (dlv.status == DeliverableStatus.Accepted) StateSuccess else BrandVioletSoft)
+                                Text(dlv.title, style = MaterialTheme.typography.titleMedium)
+                                Text(dlv.summary, style = MaterialTheme.typography.bodySmall)
+                                Text("${dlv.fileName} · ${dlv.sizeLabel}", style = MaterialTheme.typography.labelMedium)
+                                if (dlv.status != DeliverableStatus.Accepted) {
+                                    Button(onClick = { onAcceptDeliverable(dlv.id) }, modifier = Modifier.fillMaxWidth()) {
+                                        Text("Accept deliverable")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            ProjectDetailSection.Files -> {
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("Document library", style = MaterialTheme.typography.titleMedium)
+                        TextButton(onClick = { onAddSampleFile("${project.code}_Brief_${project.documents.size + 1}.pdf") }) {
+                            Text("Upload")
+                        }
+                    }
+                }
+                items(project.documents, key = { it.id }) { doc ->
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = SurfaceElevated,
+                        border = BorderStroke(1.dp, OutlineSubtle)
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(doc.fileName, style = MaterialTheme.typography.bodyMedium, color = InkPrimary)
+                                Text("${doc.sizeLabel} · ${doc.uploadedAt}", style = MaterialTheme.typography.bodySmall)
+                            }
+                            TextButton(onClick = { onRemoveFile(doc.id) }) { Text("Remove", color = StateDanger) }
+                        }
                     }
                 }
             }
         }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Project files", style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = { onAddSampleFile("${project.code}_Brief_${project.documents.size + 1}.pdf") }) {
-                    Text("Upload")
-                }
-            }
-        }
-        items(project.documents, key = { it.id }) { doc ->
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = SurfaceElevated,
-                border = BorderStroke(1.dp, OutlineSubtle)
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(doc.fileName, style = MaterialTheme.typography.bodyMedium, color = InkPrimary)
-                        Text("${doc.sizeLabel} · ${doc.uploadedAt}", style = MaterialTheme.typography.bodySmall)
-                    }
-                    TextButton(onClick = { onRemoveFile(doc.id) }) { Text("Remove", color = StateDanger) }
-                }
-            }
-        }
+
         item {
             Button(
                 onClick = onOpenSupport,

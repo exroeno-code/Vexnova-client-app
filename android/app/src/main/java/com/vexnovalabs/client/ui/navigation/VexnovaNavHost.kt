@@ -163,6 +163,9 @@ fun VexnovaAppShell(viewModel: MainViewModel) {
                         onApproveMilestone = { mid -> viewModel.approveMilestone(project.id, mid) },
                         onRequestChanges = { mid, note -> viewModel.requestMilestoneChanges(project.id, mid, note) },
                         onRateMilestone = { mid, stars, comment -> viewModel.rateMilestone(project.id, mid, stars, comment) },
+                        onToggleSubtask = { taskId, subtaskId -> viewModel.toggleSubtask(project.id, taskId, subtaskId) },
+                        onAddComment = { body -> viewModel.addProjectComment(project.id, body) },
+                        onAcceptDeliverable = { dlvId -> viewModel.acceptDeliverable(project.id, dlvId) },
                         onAddSampleFile = { name -> viewModel.attachSampleFileToProject(project.id, name) },
                         onRemoveFile = { docId -> viewModel.removeProjectFile(project.id, docId) }
                     )
@@ -190,8 +193,11 @@ fun VexnovaAppShell(viewModel: MainViewModel) {
             composable(VexnovaRoute.Requests.route) {
                 RequestsScreen(
                     requests = uiState.requests,
+                    drafts = uiState.drafts,
                     divisions = uiState.divisions,
-                    onSubmitRequest = viewModel::submitServiceRequest
+                    onSubmitRequest = viewModel::submitServiceRequest,
+                    onSaveDraft = viewModel::saveDraft,
+                    onDeleteDraft = viewModel::deleteDraft
                 )
             }
             composable(VexnovaRoute.Support.route) {
@@ -219,10 +225,14 @@ fun VexnovaAppShell(viewModel: MainViewModel) {
                 BillingScreen(
                     quotes = uiState.quotes,
                     invoices = uiState.invoices,
+                    payments = uiState.payments,
+                    subscriptions = uiState.subscriptions,
                     onBack = { navController.popBackStack() },
                     onAcceptQuote = viewModel::acceptQuote,
                     onDeclineQuote = viewModel::declineQuote,
-                    onPayInvoice = viewModel::payInvoiceWithMpesa
+                    onRequestQuoteRevision = viewModel::requestQuoteRevision,
+                    onPayInvoice = viewModel::payInvoiceWithMpesa,
+                    onToggleSubscription = viewModel::toggleSubscription
                 )
             }
             composable(VexnovaRoute.Team.route) {
@@ -237,14 +247,22 @@ fun VexnovaAppShell(viewModel: MainViewModel) {
                 NotificationsScreen(
                     notifications = uiState.notifications,
                     onBack = { navController.popBackStack() },
+                    onToggleRead = viewModel::toggleNotificationRead,
                     onMarkAllRead = viewModel::markAllNotificationsRead
                 )
             }
             composable(VexnovaRoute.Account.route) {
                 AccountScreen(
                     profile = uiState.profile,
+                    organization = uiState.organization,
                     preferences = uiState.preferences,
+                    commPrefs = uiState.commPrefs,
+                    activityLog = uiState.activityLog,
+                    sessions = uiState.sessions,
+                    onUpdateOrganization = viewModel::updateOrganization,
                     onUpdatePreferences = viewModel::updateAlertPreferences,
+                    onUpdateCommPrefs = viewModel::updateCommPrefs,
+                    onRevokeSession = viewModel::revokeSession,
                     onOpenBilling = { navController.navigate(VexnovaRoute.Billing.route) },
                     onOpenTeam = { navController.navigate(VexnovaRoute.Team.route) },
                     onOpenSupport = { navController.navigate(VexnovaRoute.Support.route) },

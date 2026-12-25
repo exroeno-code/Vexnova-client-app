@@ -25,24 +25,16 @@ Column-level grants & RLS enforced on `public.profiles`:
 - Enforce `char_length(display_name) <= 80`.
 
 ## 3. Planned Future Tables (All RLS-Isolated by Company / `auth.uid()`)
-| Entity | Planned Table | Ownership / RLS Policy Scope |
+| Module | Planned Table(s) | Ownership / RLS Policy Scope |
 |---|---|---|
-| Customer Profile | `public.profiles` *(existing)* | Preserve existing schema, grants, and policies |
-| Company Team Members | `company_members` | Active member of company (`user_id = auth.uid()`) |
-| Team Invitations | `company_invites` | Owner/admin of company; token hashed server-side |
-| Projects | `projects` | Company member access via `company_members` |
-| Project Milestones | `project_milestones` | Exists in accessible `projects`; approval writes audit timestamp |
-| Service Requests | `service_requests` | Company member access |
-| Support Tickets | `support_tickets` | Company member access |
-| Support Messages | `support_messages` | Exists in accessible `support_tickets` |
-| File Attachments | `attachments` + Storage bucket | Scoped to `project` / `request` / `ticket`; signed URLs only |
-| Notifications | `notifications` | `user_id = auth.uid()` |
-| Alert Preferences | `notification_preferences` | `user_id = auth.uid()` *(never written to `public.profiles`)* |
-| Quotes & Line Items | `quotes`, `quote_items` | Accessible company; client may only transition `Pending -> Accepted/Declined` |
-| Invoices | `invoices` | Accessible company (read-only amount/status from client) |
-| M-Pesa Payments | `mpesa_payments` | Written **exclusively** by server-side Edge Function Daraja callback |
-| Project Lead Meetings | `meetings` | Accessible company; status confirmed by delivery lead |
-| Service Ratings | `service_ratings` | `user_id = auth.uid()` on resolved ticket or completed milestone |
+| 01. Identity | `public.profiles` *(existing)* | Preserve existing schema, grants, and policies |
+| 02. Project Management | `projects`, `project_milestones`, `project_tasks`, `project_subtasks`, `project_comments`, `project_deliverables` | Accessible company members via `company_members` |
+| 03. Service Requests | `service_requests`, `request_drafts` | Company member access; drafts private to creator or company |
+| 04. Support Center | `support_tickets` *(with category & priority)*, `support_messages`, `service_ratings` | Company member access |
+| 05. Notifications | `notifications`, `notification_preferences` | `user_id = auth.uid()` *(never written to `public.profiles`)* |
+| 06. Billing & Finance | `quotes`, `quote_items`, `quote_revisions`, `invoices`, `payments`, `subscriptions`, `mpesa_payments` | Read-only financial totals from client; `mpesa_payments` written exclusively by server-side Edge Function Daraja callback |
+| 07. Customer Profile | `organizations`, `organization_settings`, `communication_preferences`, `account_activity`, `user_sessions` | Isolated per company / `user_id = auth.uid()`; avatar stored in private Storage bucket |
+| Team & Scheduling | `company_members`, `company_invites`, `meetings`, `attachments` | Company member / owner-scoped RLS + signed Storage URLs |
 
 ## 4. M-Pesa Daraja Integration Rule (Server-Side Only)
 - Milestone 1 simulates STK Push and receipt downloads strictly on the client preview.

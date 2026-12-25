@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   FileText,
   FolderKanban,
@@ -12,11 +12,10 @@ import {
   User,
 } from 'lucide-react';
 import type {
+  AccountActivityEvent,
   AlertChannelSetting,
   AppNotification,
-  ClientInvoice,
-  ClientQuote,
-  CustomerProfile,
+  CommunicationPreferences,
   DataViewState,
   DocumentReference,
   LeadMeeting,
@@ -24,7 +23,11 @@ import type {
   MainTab,
   NewServiceRequestInput,
   NewSupportTicketInput,
+  OrganizationSettings,
+  PaymentRecord,
+  PersistedClientState,
   Project,
+  RequestDraft,
   ServiceDivisionId,
   ServiceRequest,
   SupportTicket,
@@ -32,18 +35,14 @@ import type {
   TeamRole,
 } from './domain/models';
 import {
-  INITIAL_LOCAL_PREFERENCES,
-  SAMPLE_INVOICES,
-  SAMPLE_MEETINGS,
-  SAMPLE_NOTIFICATIONS,
-  SAMPLE_PROFILE,
-  SAMPLE_PROJECTS,
-  SAMPLE_QUOTES,
-  SAMPLE_REQUESTS,
-  SAMPLE_TEAM,
-  SAMPLE_TICKETS,
   SERVICE_DIVISIONS,
+  createInitialPersistedState,
 } from './data/sampleData';
+import {
+  clearPersistedState,
+  loadPersistedState,
+  savePersistedState,
+} from './lib/previewStorage';
 import { WelcomeAuthScreen } from './screens/WelcomeAuthScreen';
 import { HomeDashboardScreen } from './screens/HomeDashboardScreen';
 import { ProjectDetailsScreen, ProjectsScreen } from './screens/ProjectsScreen';
@@ -52,7 +51,7 @@ import { RequestsScreen } from './screens/RequestsScreen';
 import { SupportScreen, TicketConversationScreen } from './screens/SupportScreen';
 import { AccountScreen } from './screens/AccountScreen';
 import { NotificationsScreen } from './screens/NotificationsScreen';
-import { BillingScreen } from './screens/BillingScreen';
+import { BillingScreen, type BillingSection } from './screens/BillingScreen';
 import { TeamScreen } from './screens/TeamScreen';
 import { BookMeetingSheet } from './components/FeatureWidgets';
 import { AndroidBlueprintPanel } from './components/AndroidBlueprintPanel';
@@ -63,7 +62,7 @@ type SecondaryRoute =
   | { type: 'service-detail'; divisionId: ServiceDivisionId }
   | { type: 'support-list'; preselectedProjectId?: string }
   | { type: 'ticket-detail'; ticketId: string }
-  | { type: 'billing'; section: 'quotes' | 'invoices' }
+  | { type: 'billing'; section: BillingSection }
   | { type: 'team' }
   | { type: 'notifications' };
 
@@ -87,25 +86,12 @@ const NAV_ITEMS: { id: MainTab; label: string; icon: React.ReactNode }[] = [
 ];
 
 export default function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(true);
+  const [store, setStore] = useState<PersistedClientState>(() =>
+    loadPersistedState(createInitialPersistedState())
+  );
   const [activeTab, setActiveTab] = useState<MainTab>('home');
   const [secondaryRoute, setSecondaryRoute] = useState<SecondaryRoute>(null);
   const [viewState, setViewState] = useState<DataViewState>('default');
-
-  const [profile, setProfile] = useState<CustomerProfile>(SAMPLE_PROFILE);
-  const [preferences, setPreferences] = useState<LocalClientPreferences>(
-    INITIAL_LOCAL_PREFERENCES
-  );
-  const [projects, setProjects] = useState<Project[]>(SAMPLE_PROJECTS);
-  const [requests, setRequests] = useState<ServiceRequest[]>(SAMPLE_REQUESTS);
-  const [tickets, setTickets] = useState<SupportTicket[]>(SAMPLE_TICKETS);
-  const [team, setTeam] = useState<TeamMember[]>(SAMPLE_TEAM);
-  const [quotes, setQuotes] = useState<ClientQuote[]>(SAMPLE_QUOTES);
-  const [invoices, setInvoices] = useState<ClientInvoice[]>(SAMPLE_INVOICES);
-  const [meetings, setMeetings] = useState<LeadMeeting[]>(SAMPLE_MEETINGS);
-  const [notifications, setNotifications] =
-    useState<AppNotification[]>(SAMPLE_NOTIFICATIONS);
-
   const [meetingSheetTarget, setMeetingSheetTarget] =
     useState<MeetingSheetTarget | null>(null);
   const [preselectedDivisionId, setPreselectedDivisionId] = useState<
@@ -115,7 +101,67 @@ export default function App() {
     'history' | 'new'
   >('history');
 
+  useEffect(() => {
+    savePersistedState(store);
+  }, [store]);
+
+  const {
+    isAuthenticated,
+    profile,
+    organization,
+    preferences,
+    commPrefs,
+    projects,
+    requests,
+    drafts,
+    tickets,
+    team,
+    quotes,
+    invoices,
+    payments,
+    subscriptions,
+    meetings,
+    notifications,
+    activityLog,
+    sessions,
+  } = store;
+
   const uploaderName = profile.displayName || profile.email;
+
+  const appendActivity = (
+    prev: PersistedClientState,
+    category: AccountActivityEvent['category'],
+    title: string,
+    detail: string
+  ): AccountActivityEvent[] => [
+    {
+      id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      category,
+      title,
+      detail,
+      timestamp: 'Just now',
+    },
+    ...prev.activityLog,
+  ];
+
+  const appendNotification = (
+    prev: PersistedClientState,
+    category: AppNotification['category'],
+    title: string,
+    body: string,
+    targetRoute?: AppNotification['targetRoute']
+  ): AppNotification[] => [
+    {
+      id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      category,
+      title,
+      body,
+      timestamp: 'Just now',
+      isRead: false,
+      targetRoute,
+    },
+    ...prev.notifications,
+  ];
 
   const currentProject = useMemo(
     () =>
@@ -142,31 +188,18 @@ export default function App() {
     [tickets, secondaryRoute]
   );
 
-  const pushNotification = (
-    category: AppNotification['category'],
-    title: string,
-    body: string,
-    targetRoute?: AppNotification['targetRoute']
-  ) => {
-    setNotifications((prev) => [
-      {
-        id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        category,
-        title,
-        body,
-        timestamp: 'Just now',
-        isRead: false,
-        targetRoute,
-      },
-      ...prev,
-    ]);
-  };
-
   const handleAuthenticated = (email?: string) => {
-    if (email) {
-      setProfile((prev) => ({ ...prev, email }));
-    }
-    setIsAuthenticated(true);
+    setStore((prev) => ({
+      ...prev,
+      isAuthenticated: true,
+      profile: email ? { ...prev.profile, email } : prev.profile,
+      activityLog: appendActivity(
+        prev,
+        'Security',
+        'Signed in to preview portal',
+        email || prev.profile.email
+      ),
+    }));
     setActiveTab('home');
     setSecondaryRoute(null);
   };
@@ -174,15 +207,69 @@ export default function App() {
   const handleSignOut = () => {
     setSecondaryRoute(null);
     setMeetingSheetTarget(null);
-    setIsAuthenticated(false);
+    setStore((prev) => ({
+      ...prev,
+      isAuthenticated: false,
+      activityLog: appendActivity(
+        prev,
+        'Security',
+        'Signed out of session',
+        'Returned to welcome screen'
+      ),
+    }));
+  };
+
+  const handleResetPreviewData = () => {
+    clearPersistedState();
+    setStore(createInitialPersistedState());
+    setSecondaryRoute(null);
+    setActiveTab('home');
   };
 
   const handleSelectTab = (tab: MainTab) => {
     setSecondaryRoute(null);
     setActiveTab(tab);
-    if (tab === 'requests') {
-      setRequestsInitialMode('history');
-    }
+    if (tab === 'requests') setRequestsInitialMode('history');
+  };
+
+  // Profile, Organization, Comm Prefs, Sessions (Module 07)
+  const handleUpdateDisplayName = (displayName: string) => {
+    setStore((prev) => ({
+      ...prev,
+      profile: { ...prev.profile, displayName },
+      activityLog: appendActivity(
+        prev,
+        'Profile',
+        'Updated display name',
+        displayName || 'Cleared display name'
+      ),
+    }));
+  };
+
+  const handleUpdateAvatar = (avatarUrl: string | null) => {
+    setStore((prev) => ({
+      ...prev,
+      profile: { ...prev.profile, avatarUrl },
+      activityLog: appendActivity(
+        prev,
+        'Profile',
+        avatarUrl ? 'Updated profile picture' : 'Removed profile picture',
+        'Stored locally in preview'
+      ),
+    }));
+  };
+
+  const handleUpdateOrganization = (org: OrganizationSettings) => {
+    setStore((prev) => ({
+      ...prev,
+      organization: org,
+      activityLog: appendActivity(
+        prev,
+        'Profile',
+        'Updated organization settings',
+        org.companyName
+      ),
+    }));
   };
 
   const handleUpdateAlertPreference = (
@@ -190,26 +277,98 @@ export default function App() {
     channel: keyof AlertChannelSetting,
     enabled: boolean
   ) => {
-    setPreferences((prev) => ({
+    setStore((prev) => ({
       ...prev,
-      [eventKey]: {
-        ...prev[eventKey],
-        [channel]: enabled,
+      preferences: {
+        ...prev.preferences,
+        [eventKey]: {
+          ...prev.preferences[eventKey],
+          [channel]: enabled,
+        },
       },
     }));
   };
 
-  // Service Requests
+  const handleUpdateCommPrefs = (patch: Partial<CommunicationPreferences>) => {
+    setStore((prev) => ({
+      ...prev,
+      commPrefs: { ...prev.commPrefs, ...patch },
+    }));
+  };
+
+  const handleRevokeSession = (sessionId: string) => {
+    setStore((prev) => {
+      const target = prev.sessions.find((s) => s.id === sessionId);
+      return {
+        ...prev,
+        sessions: prev.sessions.filter((s) => s.id !== sessionId),
+        activityLog: appendActivity(
+          prev,
+          'Security',
+          'Revoked active session',
+          target ? `${target.device} (${target.browserOrApp})` : sessionId
+        ),
+      };
+    });
+  };
+
+  const handleRevokeOtherSessions = () => {
+    setStore((prev) => ({
+      ...prev,
+      sessions: prev.sessions.filter((s) => s.isCurrent),
+      activityLog: appendActivity(
+        prev,
+        'Security',
+        'Signed out all other devices',
+        'Only this browser session remains active'
+      ),
+    }));
+  };
+
+  // Service Requests & Drafts (Module 03)
+  const handleSaveDraft = (
+    draftInput: Omit<RequestDraft, 'id' | 'savedAt'> & { id?: string }
+  ) => {
+    setStore((prev) => {
+      const id = draftInput.id ?? `draft-${Date.now()}`;
+      const nextDraft: RequestDraft = {
+        ...draftInput,
+        id,
+        savedAt: 'Just now',
+      };
+      const exists = prev.drafts.some((d) => d.id === id);
+      return {
+        ...prev,
+        drafts: exists
+          ? prev.drafts.map((d) => (d.id === id ? nextDraft : d))
+          : [nextDraft, ...prev.drafts],
+        activityLog: appendActivity(
+          prev,
+          'Request',
+          'Saved request draft',
+          nextDraft.projectTitle
+        ),
+      };
+    });
+  };
+
+  const handleDeleteDraft = (draftId: string) => {
+    setStore((prev) => ({
+      ...prev,
+      drafts: prev.drafts.filter((d) => d.id !== draftId),
+    }));
+  };
+
   const handleCreateServiceRequest = async (
-    input: NewServiceRequestInput
+    input: NewServiceRequestInput,
+    fromDraftId?: string
   ): Promise<ServiceRequest> => {
-    await new Promise((resolve) => window.setTimeout(resolve, 600));
+    await new Promise((resolve) => window.setTimeout(resolve, 450));
     const division = SERVICE_DIVISIONS.find((d) => d.id === input.divisionId);
-    const nextNumber = 1049 + requests.length;
     const reqId = `req-${Date.now()}`;
     const created: ServiceRequest = {
       id: reqId,
-      referenceCode: `SR-${nextNumber}`,
+      referenceCode: `SR-${1049 + requests.length}`,
       divisionId: input.divisionId,
       divisionName: division?.title ?? 'VEXNOVA LABS',
       projectTitle: input.projectTitle,
@@ -225,48 +384,63 @@ export default function App() {
         scopeId: reqId,
       })),
     };
-    setRequests((prev) => [created, ...prev]);
-    pushNotification(
-      'Request',
-      `${created.referenceCode} submitted`,
-      `Your request for "${created.projectTitle}" has been recorded.`,
-      { type: 'request', requestId: created.id }
-    );
+    setStore((prev) => ({
+      ...prev,
+      requests: [created, ...prev.requests],
+      drafts: fromDraftId
+        ? prev.drafts.filter((d) => d.id !== fromDraftId)
+        : prev.drafts,
+      notifications: appendNotification(
+        prev,
+        'Request',
+        `${created.referenceCode} submitted`,
+        `Your request for "${created.projectTitle}" has been recorded.`,
+        { type: 'request', requestId: created.id }
+      ),
+      activityLog: appendActivity(
+        prev,
+        'Request',
+        `Submitted ${created.referenceCode}`,
+        created.projectTitle
+      ),
+    }));
     return created;
   };
 
   const handleUploadRequestFile = (requestId: string, doc: DocumentReference) => {
-    setRequests((prev) =>
-      prev.map((r) =>
+    setStore((prev) => ({
+      ...prev,
+      requests: prev.requests.map((r) =>
         r.id === requestId
           ? { ...r, updatedAt: 'Just now', attachments: [doc, ...r.attachments] }
           : r
-      )
-    );
+      ),
+    }));
   };
 
   const handleRemoveRequestFile = (requestId: string, docId: string) => {
-    setRequests((prev) =>
-      prev.map((r) =>
+    setStore((prev) => ({
+      ...prev,
+      requests: prev.requests.map((r) =>
         r.id === requestId
           ? { ...r, attachments: r.attachments.filter((d) => d.id !== docId) }
           : r
-      )
-    );
+      ),
+    }));
   };
 
-  // Support Tickets
+  // Support Tickets (Module 04)
   const handleCreateSupportTicket = async (
     input: NewSupportTicketInput
   ): Promise<SupportTicket> => {
-    await new Promise((resolve) => window.setTimeout(resolve, 550));
+    await new Promise((resolve) => window.setTimeout(resolve, 450));
     const project = projects.find((p) => p.id === input.projectId);
-    const nextCode = 483 + tickets.length;
     const tktId = `tkt-${Date.now()}`;
     const created: SupportTicket = {
       id: tktId,
-      referenceCode: `SUP-${nextCode}`,
+      referenceCode: `SUP-${483 + tickets.length}`,
       subject: input.subject,
+      category: input.category,
       projectId: project?.id,
       projectTitle: project?.title,
       priority: input.priority,
@@ -287,14 +461,24 @@ export default function App() {
         scopeId: tktId,
       })),
     };
-    setTickets((prev) => [created, ...prev]);
+    setStore((prev) => ({
+      ...prev,
+      tickets: [created, ...prev.tickets],
+      activityLog: appendActivity(
+        prev,
+        'Support',
+        `Opened ${created.referenceCode}`,
+        `${created.category} · ${created.subject}`
+      ),
+    }));
     return created;
   };
 
   const handleSendTicketReply = async (ticketId: string, body: string) => {
-    await new Promise((resolve) => window.setTimeout(resolve, 350));
-    setTickets((prev) =>
-      prev.map((t) =>
+    await new Promise((resolve) => window.setTimeout(resolve, 300));
+    setStore((prev) => ({
+      ...prev,
+      tickets: prev.tickets.map((t) =>
         t.id === ticketId
           ? {
               ...t,
@@ -312,66 +496,251 @@ export default function App() {
               ],
             }
           : t
-      )
-    );
+      ),
+    }));
   };
 
   const handleUploadTicketFile = (ticketId: string, doc: DocumentReference) => {
-    setTickets((prev) =>
-      prev.map((t) =>
+    setStore((prev) => ({
+      ...prev,
+      tickets: prev.tickets.map((t) =>
         t.id === ticketId
           ? { ...t, updatedAt: 'Just now', attachments: [doc, ...t.attachments] }
           : t
-      )
-    );
+      ),
+    }));
   };
 
   const handleRemoveTicketFile = (ticketId: string, docId: string) => {
-    setTickets((prev) =>
-      prev.map((t) =>
+    setStore((prev) => ({
+      ...prev,
+      tickets: prev.tickets.map((t) =>
         t.id === ticketId
           ? { ...t, attachments: t.attachments.filter((d) => d.id !== docId) }
           : t
-      )
-    );
+      ),
+    }));
   };
 
   const handleRateTicket = (ticketId: string, stars: number, comment: string) => {
-    setTickets((prev) =>
-      prev.map((t) =>
+    setStore((prev) => ({
+      ...prev,
+      tickets: prev.tickets.map((t) =>
         t.id === ticketId
           ? { ...t, rating: { stars, comment, submittedAt: 'Just now' } }
           : t
-      )
-    );
+      ),
+      activityLog: appendActivity(
+        prev,
+        'Support',
+        `Rated support ticket ${stars}/5`,
+        comment || 'Resolution feedback submitted'
+      ),
+    }));
   };
 
-  // Projects: Files, Milestone Approvals, Change Requests, Milestone Ratings
-  const handleUploadProjectFile = (projectId: string, doc: DocumentReference) => {
-    setProjects((prev) =>
-      prev.map((p) =>
-        p.id === projectId
-          ? { ...p, updatedLabel: 'Just now', documents: [doc, ...p.documents] }
-          : p
-      )
+  // Projects (Module 02)
+  const recalcProjectProgress = (p: Project): number => {
+    const mTotal = p.milestones.length;
+    const mDone = p.milestones.filter((m) => m.state === 'completed').length;
+    const sTotal = p.tasks.reduce((sum, t) => sum + t.subtasks.length, 0);
+    const sDone = p.tasks.reduce(
+      (sum, t) => sum + t.subtasks.filter((s) => s.completed).length,
+      0
     );
+    const totalUnits = mTotal + sTotal;
+    if (totalUnits === 0) return p.progressPercent;
+    return Math.round(((mDone + sDone) / totalUnits) * 100);
+  };
+
+  const handleToggleSubtask = (
+    projectId: string,
+    taskId: string,
+    subtaskId: string
+  ) => {
+    setStore((prev) => ({
+      ...prev,
+      projects: prev.projects.map((p) => {
+        if (p.id !== projectId) return p;
+        let toggledLabel = '';
+        let nowDone = false;
+        const tasks = p.tasks.map((t) => {
+          if (t.id !== taskId) return t;
+          return {
+            ...t,
+            subtasks: t.subtasks.map((s) => {
+              if (s.id !== subtaskId) return s;
+              toggledLabel = s.title;
+              nowDone = !s.completed;
+              return { ...s, completed: nowDone };
+            }),
+          };
+        });
+        const nextProject: Project = {
+          ...p,
+          tasks,
+          updatedLabel: 'Just now',
+          updates: [
+            {
+              id: `upd-${Date.now()}`,
+              author: uploaderName,
+              dateLabel: 'Just now',
+              note: `${nowDone ? 'Completed' : 'Reopened'} subtask "${toggledLabel}".`,
+              kind: 'task',
+            },
+            ...p.updates,
+          ],
+        };
+        return { ...nextProject, progressPercent: recalcProjectProgress(nextProject) };
+      }),
+    }));
+  };
+
+  const handleAddProjectComment = (projectId: string, body: string) => {
+    setStore((prev) => ({
+      ...prev,
+      projects: prev.projects.map((p) =>
+        p.id === projectId
+          ? {
+              ...p,
+              updatedLabel: 'Just now',
+              comments: [
+                ...p.comments,
+                {
+                  id: `pc-${Date.now()}`,
+                  author: uploaderName,
+                  isFromCustomer: true,
+                  body,
+                  createdAt: 'Just now',
+                },
+              ],
+              updates: [
+                {
+                  id: `upd-${Date.now()}`,
+                  author: uploaderName,
+                  dateLabel: 'Just now',
+                  note: `Posted a comment: "${body.slice(0, 72)}"`,
+                  kind: 'comment',
+                },
+                ...p.updates,
+              ],
+            }
+          : p
+      ),
+    }));
+  };
+
+  const handleAcceptDeliverable = (projectId: string, deliverableId: string) => {
+    setStore((prev) => {
+      let delTitle = 'Deliverable';
+      const projects = prev.projects.map((p) => {
+        if (p.id !== projectId) return p;
+        return {
+          ...p,
+          updatedLabel: 'Just now',
+          deliverables: p.deliverables.map((d) => {
+            if (d.id !== deliverableId) return d;
+            delTitle = d.title;
+            return { ...d, status: 'Accepted' as const, revisionNote: undefined };
+          }),
+          updates: [
+            {
+              id: `upd-${Date.now()}`,
+              author: uploaderName,
+              dateLabel: 'Just now',
+              note: `Accepted deliverable "${delTitle}".`,
+              kind: 'deliverable' as const,
+            },
+            ...p.updates,
+          ],
+        };
+      });
+      return {
+        ...prev,
+        projects,
+        activityLog: appendActivity(prev, 'Project', 'Accepted deliverable', delTitle),
+      };
+    });
+  };
+
+  const handleRequestDeliverableRevision = (
+    projectId: string,
+    deliverableId: string,
+    note: string
+  ) => {
+    setStore((prev) => {
+      let delTitle = 'Deliverable';
+      const projects = prev.projects.map((p) => {
+        if (p.id !== projectId) return p;
+        return {
+          ...p,
+          updatedLabel: 'Just now',
+          deliverables: p.deliverables.map((d) => {
+            if (d.id !== deliverableId) return d;
+            delTitle = d.title;
+            return { ...d, status: 'Revision Requested' as const, revisionNote: note };
+          }),
+          updates: [
+            {
+              id: `upd-${Date.now()}`,
+              author: uploaderName,
+              dateLabel: 'Just now',
+              note: `Requested revision on "${delTitle}": ${note}`,
+              kind: 'deliverable' as const,
+            },
+            ...p.updates,
+          ],
+        };
+      });
+      return {
+        ...prev,
+        projects,
+        activityLog: appendActivity(prev, 'Project', 'Deliverable revision requested', delTitle),
+      };
+    });
+  };
+
+  const handleUploadProjectFile = (projectId: string, doc: DocumentReference) => {
+    setStore((prev) => ({
+      ...prev,
+      projects: prev.projects.map((p) =>
+        p.id === projectId
+          ? {
+              ...p,
+              updatedLabel: 'Just now',
+              documents: [doc, ...p.documents],
+              updates: [
+                {
+                  id: `upd-${Date.now()}`,
+                  author: uploaderName,
+                  dateLabel: 'Just now',
+                  note: `Uploaded file "${doc.fileName}".`,
+                  kind: 'file',
+                },
+                ...p.updates,
+              ],
+            }
+          : p
+      ),
+    }));
   };
 
   const handleRemoveProjectFile = (projectId: string, docId: string) => {
-    setProjects((prev) =>
-      prev.map((p) =>
+    setStore((prev) => ({
+      ...prev,
+      projects: prev.projects.map((p) =>
         p.id === projectId
           ? { ...p, documents: p.documents.filter((d) => d.id !== docId) }
           : p
-      )
-    );
+      ),
+    }));
   };
 
   const handleApproveMilestone = (projectId: string, milestoneId: string) => {
-    let milestoneTitle = 'Milestone';
-    let projectCode = '';
-    setProjects((prev) =>
-      prev.map((p) => {
+    setStore((prev) => {
+      let milestoneTitle = 'Milestone';
+      let projectCode = '';
+      const projects = prev.projects.map((p) => {
         if (p.id !== projectId) return p;
         projectCode = p.code;
         const milestones = p.milestones.map((m) => {
@@ -384,12 +753,9 @@ export default function App() {
             changeRequestNote: undefined,
           };
         });
-        const doneCount = milestones.filter((m) => m.state === 'completed').length;
-        const progressPercent = Math.round((doneCount / milestones.length) * 100);
-        return {
+        const nextProject: Project = {
           ...p,
           milestones,
-          progressPercent,
           updatedLabel: 'Just now',
           updates: [
             {
@@ -397,18 +763,26 @@ export default function App() {
               author: uploaderName,
               dateLabel: 'Just now',
               note: `Approved milestone "${milestoneTitle}".`,
+              kind: 'milestone',
             },
             ...p.updates,
           ],
         };
-      })
-    );
-    pushNotification(
-      'Project',
-      `${projectCode || 'Project'} milestone approved`,
-      `You signed off on "${milestoneTitle}".`,
-      { type: 'project', projectId }
-    );
+        return { ...nextProject, progressPercent: recalcProjectProgress(nextProject) };
+      });
+      return {
+        ...prev,
+        projects,
+        notifications: appendNotification(
+          prev,
+          'Project',
+          `${projectCode || 'Project'} milestone approved`,
+          `You signed off on "${milestoneTitle}".`,
+          { type: 'project', projectId }
+        ),
+        activityLog: appendActivity(prev, 'Project', 'Approved milestone', `${projectCode} · ${milestoneTitle}`),
+      };
+    });
   };
 
   const handleRequestMilestoneChanges = (
@@ -416,43 +790,44 @@ export default function App() {
     milestoneId: string,
     note: string
   ) => {
-    let milestoneTitle = 'Milestone';
-    let projectCode = '';
-    setProjects((prev) =>
-      prev.map((p) => {
+    setStore((prev) => {
+      let milestoneTitle = 'Milestone';
+      let projectCode = '';
+      const projects = prev.projects.map((p) => {
         if (p.id !== projectId) return p;
         projectCode = p.code;
-        const milestones = p.milestones.map((m) => {
-          if (m.id !== milestoneId) return m;
-          milestoneTitle = m.title;
-          return {
-            ...m,
-            state: 'changes_requested' as const,
-            changeRequestNote: note,
-          };
-        });
         return {
           ...p,
-          milestones,
           updatedLabel: 'Just now',
+          milestones: p.milestones.map((m) => {
+            if (m.id !== milestoneId) return m;
+            milestoneTitle = m.title;
+            return { ...m, state: 'changes_requested' as const, changeRequestNote: note };
+          }),
           updates: [
             {
               id: `upd-${Date.now()}`,
               author: uploaderName,
               dateLabel: 'Just now',
               note: `Requested changes on "${milestoneTitle}": ${note}`,
+              kind: 'milestone' as const,
             },
             ...p.updates,
           ],
         };
-      })
-    );
-    pushNotification(
-      'Project',
-      `Changes requested · ${projectCode || 'Project'}`,
-      `Your team lead was notified about "${milestoneTitle}".`,
-      { type: 'project', projectId }
-    );
+      });
+      return {
+        ...prev,
+        projects,
+        notifications: appendNotification(
+          prev,
+          'Project',
+          `Changes requested · ${projectCode || 'Project'}`,
+          `Your team lead was notified about "${milestoneTitle}".`,
+          { type: 'project', projectId }
+        ),
+      };
+    });
   };
 
   const handleRateMilestone = (
@@ -461,8 +836,9 @@ export default function App() {
     stars: number,
     comment: string
   ) => {
-    setProjects((prev) =>
-      prev.map((p) =>
+    setStore((prev) => ({
+      ...prev,
+      projects: prev.projects.map((p) =>
         p.id === projectId
           ? {
               ...p,
@@ -473,8 +849,8 @@ export default function App() {
               ),
             }
           : p
-      )
-    );
+      ),
+    }));
   };
 
   // Team Management
@@ -493,57 +869,130 @@ export default function App() {
       addedAt: 'Just now',
       projectAccess: input.projectAccess,
     };
-    setTeam((prev) => [...prev, member]);
-    pushNotification(
-      'Team',
-      `Invite sent to ${member.email}`,
-      `Added as ${member.role} for ${member.projectAccess}.`,
-      { type: 'team' }
-    );
+    setStore((prev) => ({
+      ...prev,
+      team: [...prev.team, member],
+      notifications: appendNotification(
+        prev,
+        'Team',
+        `Invite sent to ${member.email}`,
+        `Added as ${member.role} for ${member.projectAccess}.`,
+        { type: 'team' }
+      ),
+      activityLog: appendActivity(prev, 'Team', 'Invited colleague', `${member.email} (${member.role})`),
+    }));
   };
 
   const handleRevokeTeamMember = (memberId: string) => {
-    setTeam((prev) => prev.filter((m) => m.id !== memberId));
+    setStore((prev) => ({
+      ...prev,
+      team: prev.team.filter((m) => m.id !== memberId),
+    }));
   };
 
-  // Quotes & Invoices (M-Pesa preview)
+  // Quotes, Revisions, Invoices, Payments & Subscriptions (Modules 03 & 06)
   const handleAcceptQuote = (quoteId: string) => {
-    let refCode = '';
-    setQuotes((prev) =>
-      prev.map((q) => {
+    setStore((prev) => {
+      let refCode = '';
+      let linkedReqId: string | undefined;
+      const quotes = prev.quotes.map((q) => {
         if (q.id !== quoteId) return q;
         refCode = q.referenceCode;
-        return { ...q, status: 'Accepted', decidedAt: 'Today' };
-      })
-    );
-    pushNotification(
-      'Billing',
-      `${refCode || 'Quote'} accepted`,
-      'Our delivery lead will prepare the kickoff invoice shortly.',
-      { type: 'billing', section: 'quotes' }
-    );
+        linkedReqId = q.linkedRequestId;
+        return { ...q, status: 'Accepted' as const, decidedAt: 'Today' };
+      });
+      const requests = linkedReqId
+        ? prev.requests.map((r) =>
+            r.id === linkedReqId ? { ...r, status: 'Accepted' as const, updatedAt: 'Just now' } : r
+          )
+        : prev.requests;
+      return {
+        ...prev,
+        quotes,
+        requests,
+        notifications: appendNotification(
+          prev,
+          'Billing',
+          `${refCode || 'Quote'} accepted`,
+          'Our delivery lead will prepare the kickoff invoice shortly.',
+          { type: 'billing', section: 'quotes' }
+        ),
+        activityLog: appendActivity(prev, 'Billing', `Accepted ${refCode}`, 'Proposal approved'),
+      };
+    });
   };
 
   const handleDeclineQuote = (quoteId: string, reason: string) => {
-    let refCode = '';
-    setQuotes((prev) =>
-      prev.map((q) => {
+    setStore((prev) => {
+      let refCode = '';
+      const quotes = prev.quotes.map((q) => {
         if (q.id !== quoteId) return q;
         refCode = q.referenceCode;
         return {
           ...q,
-          status: 'Declined',
+          status: 'Declined' as const,
           decisionNote: reason || undefined,
           decidedAt: 'Today',
         };
-      })
-    );
-    pushNotification(
-      'Billing',
-      `${refCode || 'Quote'} declined`,
-      reason || 'Your decision has been recorded.',
-      { type: 'billing', section: 'quotes' }
-    );
+      });
+      return {
+        ...prev,
+        quotes,
+        notifications: appendNotification(
+          prev,
+          'Billing',
+          `${refCode || 'Quote'} declined`,
+          reason || 'Your decision has been recorded.',
+          { type: 'billing', section: 'quotes' }
+        ),
+        activityLog: appendActivity(prev, 'Billing', `Declined ${refCode}`, reason || 'No note added'),
+      };
+    });
+  };
+
+  const handleRequestQuoteRevision = (quoteId: string, note: string) => {
+    setStore((prev) => {
+      let refCode = '';
+      let linkedReqId: string | undefined;
+      const quotes = prev.quotes.map((q) => {
+        if (q.id !== quoteId) return q;
+        refCode = q.referenceCode;
+        linkedReqId = q.linkedRequestId;
+        return {
+          ...q,
+          status: 'Revision Requested' as const,
+          revisionHistory: [
+            {
+              id: `qr-${Date.now()}`,
+              author: uploaderName,
+              note,
+              createdAt: 'Today',
+            },
+            ...q.revisionHistory,
+          ],
+        };
+      });
+      const requests = linkedReqId
+        ? prev.requests.map((r) =>
+            r.id === linkedReqId
+              ? { ...r, status: 'Revision Requested' as const, updatedAt: 'Just now' }
+              : r
+          )
+        : prev.requests;
+      return {
+        ...prev,
+        quotes,
+        requests,
+        notifications: appendNotification(
+          prev,
+          'Request',
+          `Revision requested · ${refCode}`,
+          note,
+          { type: 'billing', section: 'quotes' }
+        ),
+        activityLog: appendActivity(prev, 'Billing', `Requested revision on ${refCode}`, note),
+      };
+    });
   };
 
   const handleInvoicePaid = (
@@ -551,26 +1000,56 @@ export default function App() {
     phone: string,
     receiptCode: string
   ) => {
-    let refCode = '';
-    setInvoices((prev) =>
-      prev.map((inv) => {
+    setStore((prev) => {
+      let refCode = '';
+      let paymentToAdd: PaymentRecord | null = null;
+      const invoices = prev.invoices.map((inv) => {
         if (inv.id !== invoiceId) return inv;
         refCode = inv.referenceCode;
+        paymentToAdd = {
+          id: `pay-${Date.now()}`,
+          invoiceId: inv.id,
+          invoiceRef: inv.referenceCode,
+          title: inv.title,
+          amountKes: inv.amountKes,
+          method: 'M-Pesa STK Push',
+          receiptCode,
+          phone,
+          paidAt: 'Today · Just now',
+        };
         return {
           ...inv,
-          status: 'Paid',
+          status: 'Paid' as const,
           paidAt: 'Today',
           mpesaPhone: phone,
           mpesaReceiptCode: receiptCode,
         };
-      })
-    );
-    pushNotification(
-      'Billing',
-      `Payment received · ${refCode || 'Invoice'}`,
-      `M-Pesa receipt ${receiptCode} (preview simulation).`,
-      { type: 'billing', section: 'invoices' }
-    );
+      });
+      return {
+        ...prev,
+        invoices,
+        payments: paymentToAdd ? [paymentToAdd, ...prev.payments] : prev.payments,
+        notifications: appendNotification(
+          prev,
+          'Billing',
+          `Payment received · ${refCode || 'Invoice'}`,
+          `M-Pesa receipt ${receiptCode} (preview simulation).`,
+          { type: 'billing', section: 'payments' }
+        ),
+        activityLog: appendActivity(prev, 'Billing', `Paid ${refCode}`, `Receipt ${receiptCode} (preview)`),
+      };
+    });
+  };
+
+  const handleToggleSubscriptionStatus = (subId: string) => {
+    setStore((prev) => ({
+      ...prev,
+      subscriptions: prev.subscriptions.map((sub) =>
+        sub.id === subId
+          ? { ...sub, status: sub.status === 'Active' ? 'Paused' : 'Active' }
+          : sub
+      ),
+    }));
   };
 
   // Meetings
@@ -583,22 +1062,45 @@ export default function App() {
       status: 'Requested',
       createdAt: 'Just now',
     };
-    setMeetings((prev) => [created, ...prev]);
+    setStore((prev) => ({
+      ...prev,
+      meetings: [created, ...prev.meetings],
+      notifications: appendNotification(
+        prev,
+        'Project',
+        `Call requested · ${created.dateLabel}`,
+        `${created.timeSlot} with ${created.leadName} (${created.projectTitle}).`,
+        created.projectId ? { type: 'project', projectId: created.projectId } : undefined
+      ),
+      activityLog: appendActivity(prev, 'Project', 'Requested project call', `${created.dateLabel} · ${created.timeSlot}`),
+    }));
     setMeetingSheetTarget(null);
-    pushNotification(
-      'Project',
-      `Call requested · ${created.dateLabel}`,
-      `${created.timeSlot} with ${created.leadName} (${created.projectTitle}).`,
-      created.projectId
-        ? { type: 'project', projectId: created.projectId }
-        : undefined
-    );
+  };
+
+  // Notifications (Module 05)
+  const handleToggleNotificationRead = (notificationId: string) => {
+    setStore((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) =>
+        n.id === notificationId ? { ...n, isRead: !n.isRead } : n
+      ),
+    }));
+  };
+
+  const handleMarkAllRead = () => {
+    setStore((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) => ({ ...n, isRead: true })),
+    }));
   };
 
   const handleOpenNotification = (notification: AppNotification) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === notification.id ? { ...n, isRead: true } : n))
-    );
+    setStore((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) =>
+        n.id === notification.id ? { ...n, isRead: true } : n
+      ),
+    }));
     const target = notification.targetRoute;
     if (!target) return;
     if (target.type === 'project') {
@@ -620,11 +1122,11 @@ export default function App() {
 
   const handleQuickJump = (target: string) => {
     if (target === 'welcome') {
-      setIsAuthenticated(false);
+      setStore((prev) => ({ ...prev, isAuthenticated: false }));
       setSecondaryRoute(null);
       return;
     }
-    setIsAuthenticated(true);
+    setStore((prev) => ({ ...prev, isAuthenticated: true }));
     if (target === 'support') {
       setSecondaryRoute({ type: 'support-list' });
     } else if (target === 'billing') {
@@ -650,7 +1152,7 @@ export default function App() {
     : secondaryRoute?.type === 'ticket-detail'
     ? 'Ticket Conversation'
     : secondaryRoute?.type === 'billing'
-    ? 'Quotes & Invoices'
+    ? 'Billing & Records'
     : secondaryRoute?.type === 'team'
     ? 'Company Team'
     : secondaryRoute?.type === 'notifications'
@@ -669,10 +1171,7 @@ export default function App() {
           uploadedBy={uploaderName}
           onBack={() => setSecondaryRoute(null)}
           onOpenSupportForProject={(projectId) =>
-            setSecondaryRoute({
-              type: 'support-list',
-              preselectedProjectId: projectId,
-            })
+            setSecondaryRoute({ type: 'support-list', preselectedProjectId: projectId })
           }
           onOpenBookMeeting={(project) =>
             setMeetingSheetTarget({
@@ -688,6 +1187,10 @@ export default function App() {
           onApproveMilestone={handleApproveMilestone}
           onRequestMilestoneChanges={handleRequestMilestoneChanges}
           onRateMilestone={handleRateMilestone}
+          onToggleSubtask={handleToggleSubtask}
+          onAddComment={handleAddProjectComment}
+          onAcceptDeliverable={handleAcceptDeliverable}
+          onRequestDeliverableRevision={handleRequestDeliverableRevision}
         />
       );
     }
@@ -712,6 +1215,7 @@ export default function App() {
         <SupportScreen
           tickets={tickets}
           projects={projects}
+          uploadedBy={uploaderName}
           viewState={viewState}
           preselectedProjectId={secondaryRoute.preselectedProjectId}
           onBack={() => setSecondaryRoute(null)}
@@ -743,11 +1247,15 @@ export default function App() {
         <BillingScreen
           quotes={quotes}
           invoices={invoices}
+          payments={payments}
+          subscriptions={subscriptions}
           initialSection={secondaryRoute.section}
           onBack={() => setSecondaryRoute(null)}
           onAcceptQuote={handleAcceptQuote}
           onDeclineQuote={handleDeclineQuote}
+          onRequestQuoteRevision={handleRequestQuoteRevision}
           onInvoicePaid={handleInvoicePaid}
+          onToggleSubscriptionStatus={handleToggleSubscriptionStatus}
         />
       );
     }
@@ -771,9 +1279,12 @@ export default function App() {
           viewState={viewState}
           onBack={() => setSecondaryRoute(null)}
           onRetry={() => setViewState('default')}
-          onMarkAllRead={() =>
-            setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })))
-          }
+          onMarkAllRead={handleMarkAllRead}
+          onToggleRead={handleToggleNotificationRead}
+          onOpenPreferences={() => {
+            setSecondaryRoute(null);
+            setActiveTab('account');
+          }}
           onOpenNotification={handleOpenNotification}
         />
       );
@@ -793,9 +1304,7 @@ export default function App() {
             notifications={notifications}
             viewState={viewState}
             onRetry={() => setViewState('default')}
-            onOpenNotifications={() =>
-              setSecondaryRoute({ type: 'notifications' })
-            }
+            onOpenNotifications={() => setSecondaryRoute({ type: 'notifications' })}
             onNavigateTab={handleSelectTab}
             onOpenProject={(projectId) =>
               setSecondaryRoute({ type: 'project-detail', projectId })
@@ -806,9 +1315,7 @@ export default function App() {
               setActiveTab('requests');
             }}
             onOpenSupport={() => setSecondaryRoute({ type: 'support-list' })}
-            onOpenBilling={(section) =>
-              setSecondaryRoute({ type: 'billing', section })
-            }
+            onOpenBilling={(section) => setSecondaryRoute({ type: 'billing', section })}
             onOpenBookMeeting={() => {
               const leadProject = projects[0];
               setMeetingSheetTarget({
@@ -845,6 +1352,8 @@ export default function App() {
         return (
           <RequestsScreen
             requests={requests}
+            drafts={drafts}
+            quotes={quotes}
             divisions={SERVICE_DIVISIONS}
             uploadedBy={uploaderName}
             viewState={viewState}
@@ -852,8 +1361,16 @@ export default function App() {
             preselectedDivisionId={preselectedDivisionId}
             onRetry={() => setViewState('default')}
             onSubmitRequest={handleCreateServiceRequest}
+            onSaveDraft={handleSaveDraft}
+            onDeleteDraft={handleDeleteDraft}
             onUploadRequestFile={handleUploadRequestFile}
             onRemoveRequestFile={handleRemoveRequestFile}
+            onAcceptQuote={handleAcceptQuote}
+            onDeclineQuote={handleDeclineQuote}
+            onRequestQuoteRevision={handleRequestQuoteRevision}
+            onOpenBillingQuotes={() =>
+              setSecondaryRoute({ type: 'billing', section: 'quotes' })
+            }
             onConsumePreselect={() => setPreselectedDivisionId(undefined)}
           />
         );
@@ -861,24 +1378,32 @@ export default function App() {
         return (
           <AccountScreen
             profile={profile}
+            organization={organization}
             preferences={preferences}
-            pendingQuotesCount={quotes.filter((q) => q.status === 'Pending').length}
-            unpaidInvoicesCount={
-              invoices.filter((i) => i.status !== 'Paid').length
+            commPrefs={commPrefs}
+            activityLog={activityLog}
+            sessions={sessions}
+            pendingQuotesCount={
+              quotes.filter(
+                (q) => q.status === 'Pending' || q.status === 'Revision Requested'
+              ).length
             }
+            unpaidInvoicesCount={invoices.filter((i) => i.status !== 'Paid').length}
             teamCount={team.length}
-            onUpdateDisplayName={(displayName) =>
-              setProfile((prev) => ({ ...prev, displayName }))
-            }
+            onUpdateDisplayName={handleUpdateDisplayName}
+            onUpdateAvatar={handleUpdateAvatar}
+            onUpdateOrganization={handleUpdateOrganization}
             onUpdatePreferences={handleUpdateAlertPreference}
+            onUpdateCommPrefs={handleUpdateCommPrefs}
+            onRevokeSession={handleRevokeSession}
+            onRevokeOtherSessions={handleRevokeOtherSessions}
+            onResetPreviewData={handleResetPreviewData}
             onOpenBilling={(section = 'quotes') =>
               setSecondaryRoute({ type: 'billing', section })
             }
             onOpenTeam={() => setSecondaryRoute({ type: 'team' })}
             onOpenSupport={() => setSecondaryRoute({ type: 'support-list' })}
-            onOpenNotifications={() =>
-              setSecondaryRoute({ type: 'notifications' })
-            }
+            onOpenNotifications={() => setSecondaryRoute({ type: 'notifications' })}
             onSignOut={handleSignOut}
           />
         );
@@ -948,7 +1473,7 @@ export default function App() {
           </div>
         </main>
 
-        {/* Desktop Companion Panel (Preview State Controls & Kotlin Architecture) */}
+        {/* Desktop Companion Panel */}
         <div className="hidden lg:flex flex-1 justify-start">
           <AndroidBlueprintPanel
             currentViewLabel={currentViewLabel}

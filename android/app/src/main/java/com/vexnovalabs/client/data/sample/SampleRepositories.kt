@@ -202,6 +202,37 @@ object SampleDataSource {
                 ProjectMilestone("m2", "Core fulfillment service & ledger sync", "Nov 29, 2026", MilestoneState.Completed, "Deployed inventory sync across staging.", approvedAt = "Nov 30, 2026"),
                 ProjectMilestone("m3", "Partner portal & pilot rollout", "Jan 22, 2027", MilestoneState.AwaitingApproval, "Staging portal ready for stakeholder sign-off.")
             ),
+            tasks = listOf(
+                ProjectTask(
+                    id = "t-204-1",
+                    title = "Staging pilot validation",
+                    assignee = "Enosh Yeswa",
+                    dueDate = "Jan 14, 2027",
+                    subtasks = listOf(
+                        ProjectSubtask("st-1", "Confirm dispatch webhook retries", true),
+                        ProjectSubtask("st-2", "Verify batch reconciliation export", true),
+                        ProjectSubtask("st-3", "Complete partner role UAT", false)
+                    )
+                ),
+                ProjectTask(
+                    id = "t-204-2",
+                    title = "Production cutover checklist",
+                    assignee = "VEXNOVA Delivery Team",
+                    dueDate = "Jan 22, 2027",
+                    subtasks = listOf(
+                        ProjectSubtask("st-4", "DNS & TLS verification", true),
+                        ProjectSubtask("st-5", "Backup & rollback rehearsal", false)
+                    )
+                )
+            ),
+            comments = listOf(
+                ProjectComment("pc-1", "Enosh Yeswa", false, "Pilot warehouse batch reconciliation passed overnight checks.", "Dec 24, 15:20"),
+                ProjectComment("pc-2", "Daniel Mercer", true, "Looks solid — we will review the portal flows with ops tomorrow.", "Dec 24, 16:05")
+            ),
+            deliverables = listOf(
+                ProjectDeliverable("dlv-1", "API Contracts Specification", "v2.1", "Dec 18, 2026", "VX-204_API_Contracts_v2.pdf", "1.4 MB", DeliverableStatus.Accepted, "REST & GraphQL contract pack for warehouse sync."),
+                ProjectDeliverable("dlv-2", "Partner Portal Pilot Build", "v0.9", "Dec 24, 2026", "VX-204_Pilot_Notes.pdf", "820 KB", DeliverableStatus.Ready, "Staging walkthrough and UAT checklist awaiting sign-off.")
+            ),
             updates = listOf(
                 ProjectUpdate("u1", "VEXNOVA Delivery Team", "Dec 25", "Pilot warehouse batch reconciliation completed ahead of schedule.")
             ),
@@ -226,6 +257,24 @@ object SampleDataSource {
                 ProjectMilestone("m22", "Private knowledge retrieval setup", "Dec 09, 2026", MilestoneState.Completed, "Validated internal policy lookup with human approval.", approvedAt = "Dec 10, 2026"),
                 ProjectMilestone("m23", "Operations UAT & sign-off", "Jan 08, 2027", MilestoneState.AwaitingApproval, "UAT summary ready — please approve or request adjustments.")
             ),
+            tasks = listOf(
+                ProjectTask(
+                    id = "t-219-1",
+                    title = "Triage accuracy review",
+                    assignee = "VEXNOVA AI Team",
+                    dueDate = "Jan 06, 2027",
+                    subtasks = listOf(
+                        ProjectSubtask("st-21", "Sample 100 inbound WhatsApp messages", true),
+                        ProjectSubtask("st-22", "Approve escalation phrasing", false)
+                    )
+                )
+            ),
+            comments = listOf(
+                ProjectComment("pc-21", "VEXNOVA AI Team", false, "UAT summary report is uploaded for your final review.", "Dec 24, 11:10")
+            ),
+            deliverables = listOf(
+                ProjectDeliverable("dlv-21", "UAT Summary Dossier", "v1.0", "Dec 24, 2026", "VX-219_UAT_Summary.pdf", "640 KB", DeliverableStatus.InReview, "Routing precision metrics and human handoff rules.")
+            ),
             updates = listOf(
                 ProjectUpdate("u21", "VEXNOVA AI Team", "Dec 24", "Published UAT summary report prior to production go-live.")
             )
@@ -242,9 +291,10 @@ object SampleDataSource {
             description = "Feasibility sprint informed by VXLM Tiny R&D for offline field workflows.",
             requirements = listOf("Low-bandwidth profile", "Memory vs accuracy report"),
             timeline = "6-8 weeks",
-            status = RequestStatus.UnderReview,
+            status = RequestStatus.Quoted,
             createdAt = "Dec 18, 2026",
             updatedAt = "Dec 23, 2026",
+            linkedQuoteId = "qt-001",
             attachments = listOf(
                 DocumentReference("doc-r1", AttachmentScope.Request, "req-001", "Field_Device_Specs.txt", "Attachment", "18 KB", "Dec 18, 2026", "Daniel Mercer")
             )
@@ -256,6 +306,7 @@ object SampleDataSource {
             id = "tkt-001",
             referenceCode = "SUP-482",
             subject = "Confirm column-level grants on profiles table",
+            category = SupportCategory.Security,
             projectId = "proj-meridian-core",
             projectTitle = "Regional Supply Chain Portal",
             priority = TicketPriority.High,
@@ -270,6 +321,7 @@ object SampleDataSource {
             id = "tkt-002",
             referenceCode = "SUP-479",
             subject = "Staging SSL renewal check",
+            category = SupportCategory.Technical,
             projectId = "proj-claims-automation",
             projectTitle = "AI Workflow Audit & Intake Triage",
             priority = TicketPriority.Standard,
@@ -295,6 +347,7 @@ object SampleDataSource {
             title = "VEX Shield Continuous Monitoring Add-on",
             projectId = "proj-meridian-core",
             projectTitle = "Regional Supply Chain Portal",
+            linkedRequestId = "req-001",
             validUntil = "Jan 15, 2027",
             summary = "Automated SSL, uptime, and security header monitoring across production endpoints.",
             status = QuoteStatus.Pending,

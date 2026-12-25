@@ -176,14 +176,22 @@ export function ProjectStatusLabel({ status }: { status: ProjectStatus }) {
 
 export function RequestStatusLabel({ status }: { status: RequestStatus }) {
   const colorMap: Record<RequestStatus, string> = {
-    Submitted: 'text-[#9AA0B2]',
+    Draft: 'text-[#A1A1AA]',
+    Submitted: 'text-[#D4D4D8]',
     'Under Review': 'text-[#FBBF24]',
     Scoped: 'text-[#60A5FA]',
+    Quoted: 'text-[#A78BFA]',
+    'Revision Requested': 'text-[#FBBF24]',
+    Accepted: 'text-[#10B981]',
     Scheduled: 'text-[#34D399]',
   };
   return (
     <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${colorMap[status]}`}>
-      <Clock className="w-3.5 h-3.5 shrink-0" />
+      {status === 'Accepted' || status === 'Scheduled' ? (
+        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+      ) : (
+        <Clock className="w-3.5 h-3.5 shrink-0" />
+      )}
       <span>{status}</span>
     </span>
   );

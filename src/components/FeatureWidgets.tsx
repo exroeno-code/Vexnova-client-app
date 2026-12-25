@@ -28,17 +28,22 @@ import {
 export function WhatsAppRefButton({
   referenceCode,
   title,
+  contextTitle,
   topic,
   label = 'WhatsApp',
   fullWidth = false,
+  className = '',
 }: {
   referenceCode?: string;
   title?: string;
+  contextTitle?: string;
   topic?: string;
   label?: string;
   fullWidth?: boolean;
+  className?: string;
 }) {
-  const href = buildWhatsAppRefHref({ referenceCode, title, topic });
+  const resolvedTitle = title ?? contextTitle;
+  const href = buildWhatsAppRefHref({ referenceCode, title: resolvedTitle, topic });
   return (
     <a
       href={href}
@@ -46,7 +51,7 @@ export function WhatsAppRefButton({
       rel="noopener noreferrer"
       className={`min-h-[44px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-xs font-medium text-[#FAFAFA] inline-flex items-center justify-center gap-1.5 hover:border-[#10B981]/50 transition-colors whitespace-nowrap shrink-0 ${
         fullWidth ? 'w-full' : ''
-      }`}
+      } ${className}`}
     >
       <MessageCircle className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
       <span>{label}</span>
@@ -63,6 +68,7 @@ export function AttachmentPanel({
   files,
   onUpload,
   onRemove,
+  compact = false,
 }: {
   title?: string;
   scopeType: 'project' | 'request' | 'ticket';
@@ -71,6 +77,7 @@ export function AttachmentPanel({
   files: DocumentReference[];
   onUpload: (doc: DocumentReference) => void;
   onRemove?: (docId: string) => void;
+  compact?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [uploadingName, setUploadingName] = useState<string | null>(null);
@@ -97,9 +104,13 @@ export function AttachmentPanel({
   };
 
   return (
-    <section className="space-y-2.5">
+    <section className={compact ? 'space-y-2' : 'space-y-2.5'}>
       <div className="flex items-center justify-between gap-2">
-        <h3 className="font-display text-[14px] font-semibold text-[#FAFAFA]">
+        <h3
+          className={`font-display font-semibold text-[#FAFAFA] ${
+            compact ? 'text-[12.5px]' : 'text-[14px]'
+          }`}
+        >
           {title}
         </h3>
         <button

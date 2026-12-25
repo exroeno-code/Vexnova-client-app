@@ -20,16 +20,34 @@ data class ClientUiSnapshot(
     val isAuthLoading: Boolean = false,
     val authError: String? = null,
     val profile: CustomerProfile = SampleDataSource.profile,
+    val organization: OrganizationSettings = OrganizationSettings(),
     val preferences: LocalClientPreferences = LocalClientPreferences(),
+    val commPrefs: CommunicationPreferences = CommunicationPreferences(),
     val divisions: List<ServiceDivision> = SampleDataSource.divisions,
     val projects: List<Project> = emptyList(),
     val requests: List<ServiceRequest> = emptyList(),
+    val drafts: List<RequestDraft> = listOf(
+        RequestDraft("draft-1", ServiceDivisionId.SOFTWARE_ENGINEERING, "Warehouse Barcode Companion", "Offline scan screen syncing to VEX Sync.", listOf("Offline queue"), "Q2 2027", "Saved Dec 24")
+    ),
     val tickets: List<SupportTicket> = emptyList(),
     val team: List<TeamMember> = emptyList(),
     val quotes: List<ClientQuote> = emptyList(),
     val invoices: List<ClientInvoice> = emptyList(),
+    val payments: List<PaymentRecord> = listOf(
+        PaymentRecord("pay-1", "inv-002", "INV-2026-011", "Milestone 2 — Core Fulfillment Sync", 60000, "M-Pesa STK Push", "SIM84K92LP", "Dec 02, 2026")
+    ),
+    val subscriptions: List<SubscriptionPlan> = listOf(
+        SubscriptionPlan("sub-care", "VEX Care Support Retainer", "Advisory & IT", "Active", "Monthly", 28000, "Jan 01, 2027", listOf("Priority hosting & SSL checks", "Monthly updates"), 12, 7)
+    ),
     val meetings: List<LeadMeeting> = emptyList(),
-    val notifications: List<AppNotification> = SampleDataSource.notifications
+    val notifications: List<AppNotification> = SampleDataSource.notifications,
+    val activityLog: List<AccountActivityEvent> = listOf(
+        AccountActivityEvent("act-1", "Security", "Signed in to Android preview", "Nairobi, Kenya", "Today")
+    ),
+    val sessions: List<ActiveSession> = listOf(
+        ActiveSession("sess-1", "This device", "VEXNOVA CLIENT Android", "Nairobi, Kenya", "Active now", true),
+        ActiveSession("sess-2", "Workstation Browser", "Chrome · Web", "Nairobi, Kenya", "2h ago", false)
+    )
 )
 
 class MainViewModel(
@@ -48,63 +66,36 @@ class MainViewModel(
 
     init {
         val userId = SampleDataSource.profile.userId
-        viewModelScope.launch {
-            projectRepository.observeProjects(userId).collect { list ->
-                _state.update { it.copy(projects = list) }
-            }
-        }
-        viewModelScope.launch {
-            requestRepository.observeRequests(userId).collect { list ->
-                _state.update { it.copy(requests = list) }
-            }
-        }
-        viewModelScope.launch {
-            supportRepository.observeTickets(userId).collect { list ->
-                _state.update { it.copy(tickets = list) }
-            }
-        }
-        viewModelScope.launch {
-            teamRepository.observeTeam(userId).collect { list ->
-                _state.update { it.copy(team = list) }
-            }
-        }
-        viewModelScope.launch {
-            quoteRepository.observeQuotes(userId).collect { list ->
-                _state.update { it.copy(quotes = list) }
-            }
-        }
-        viewModelScope.launch {
-            invoiceRepository.observeInvoices(userId).collect { list ->
-                _state.update { it.copy(invoices = list) }
-            }
-        }
-        viewModelScope.launch {
-            meetingRepository.observeMeetings(userId).collect { list ->
-                _state.update { it.copy(meetings = list) }
-            }
-        }
+        viewModelScope.launch { projectRepository.observeProjects(userId).collect { list -> _state.update { it.copy(projects = list) } } }
+        viewModelScope.launch { requestRepository.observeRequests(userId).collect { list -> _state.update { it.copy(requests = list) } } }
+        viewModelScope.launch { supportRepository.observeTickets(userId).collect { list -> _state.update { it.copy(tickets = list) } } }
+        viewModelScope.launch { teamRepository.observeTeam(userId).collect { list -> _state.update { it.copy(team = list) } } }
+        viewModelScope.launch { quoteRepository.observeQuotes(userId).collect { list -> _state.update { it.copy(quotes = list) } } }
+        viewModelScope.launch { invoiceRepository.observeInvoices(userId).collect { list -> _state.update { it.copy(invoices = list) } } }
+        viewModelScope.launch { meetingRepository.observeMeetings(userId).collect { list -> _state.update { it.copy(meetings = list) } } }
     }
 
     private fun actorName(): String =
         _state.value.profile.displayName.ifBlank { _state.value.profile.email }
 
     private fun pushNotification(category: NotificationCategory, title: String, body: String) {
-        val notif = AppNotification(
-            id = "notif-${System.currentTimeMillis()}",
-            category = category,
-            title = title,
-            body = body,
-            timestamp = "Just now",
-            isRead = false
-        )
+        val notif = AppNotification("notif-${System.currentTimeMillis()}", category, title, body, "Just now", false)
         _state.update { it.copy(notifications = listOf(notif) + it.notifications) }
+    }
+
+    private fun logActivity(category: String, title: String, detail: String) {
+        val ev = AccountActivityEvent("act-${System.currentTimeMillis()}", category, title, detail, "Just now")
+        _state.update { it.copy(activityLog = listOf(ev) + it.activityLog) }
     }
 
     fun signInWithGoogle() {
         viewModelScope.launch {
             _state.update { it.copy(isAuthLoading = true, authError = null) }
             authRepository.signInWithGoogle()
-                .onSuccess { _state.update { it.copy(isAuthenticated = true, isAuthLoading = false) } }
+                .onSuccess {
+                    _state.update { it.copy(isAuthenticated = true, isAuthLoading = false) }
+                    logActivity("Security", "Signed in", "Sample Google session")
+                }
                 .onFailure { err -> _state.update { it.copy(isAuthLoading = false, authError = err.message) } }
         }
     }
@@ -116,30 +107,70 @@ class MainViewModel(
         }
     }
 
-    fun submitServiceRequest(input: NewServiceRequestInput) {
+    fun submitServiceRequest(input: NewServiceRequestInput, fromDraftId: String? = null) {
         viewModelScope.launch {
             requestRepository.createRequest(_state.value.profile.userId, input)
                 .onSuccess { created ->
+                    if (fromDraftId != null) {
+                        _state.update { s -> s.copy(drafts = s.drafts.filterNot { it.id == fromDraftId }) }
+                    }
                     pushNotification(NotificationCategory.Request, "${created.referenceCode} submitted", created.projectTitle)
+                    logActivity("Request", "Submitted ${created.referenceCode}", created.projectTitle)
                 }
         }
+    }
+
+    fun saveDraft(title: String, description: String, divisionId: ServiceDivisionId) {
+        val draft = RequestDraft("draft-${System.currentTimeMillis()}", divisionId, title.ifBlank { "Untitled draft" }, description, emptyList(), "Flexible", "Just now")
+        _state.update { it.copy(drafts = listOf(draft) + it.drafts) }
+        logActivity("Request", "Saved draft", draft.projectTitle)
+    }
+
+    fun deleteDraft(draftId: String) {
+        _state.update { it.copy(drafts = it.drafts.filterNot { d -> d.id == draftId }) }
     }
 
     fun createSupportTicket(input: NewSupportTicketInput) {
         viewModelScope.launch {
             supportRepository.createTicket(_state.value.profile.userId, input)
+                .onSuccess { t -> logActivity("Support", "Opened ${t.referenceCode}", "${t.category.label} · ${t.subject}") }
         }
     }
 
     fun replyToTicket(ticketId: String, message: String) {
-        viewModelScope.launch {
-            supportRepository.replyToTicket(ticketId, message, actorName())
-        }
+        viewModelScope.launch { supportRepository.replyToTicket(ticketId, message, actorName()) }
     }
 
     fun rateTicket(ticketId: String, stars: Int, comment: String) {
-        viewModelScope.launch {
-            supportRepository.rateTicket(ticketId, ServiceRating(stars, comment, "Just now"))
+        viewModelScope.launch { supportRepository.rateTicket(ticketId, ServiceRating(stars, comment, "Just now")) }
+    }
+
+    fun toggleSubtask(projectId: String, taskId: String, subtaskId: String) {
+        _state.update { s ->
+            s.copy(
+                projects = s.projects.map { p ->
+                    if (p.id != projectId) p else p.copy(
+                        tasks = p.tasks.map { t ->
+                            if (t.id != taskId) t else t.copy(
+                                subtasks = t.subtasks.map { st ->
+                                    if (st.id == subtaskId) st.copy(completed = !st.completed) else st
+                                }
+                            )
+                        }
+                    )
+                }
+            )
+        }
+    }
+
+    fun addProjectComment(projectId: String, body: String) {
+        val comment = ProjectComment("pc-${System.currentTimeMillis()}", actorName(), true, body, "Just now")
+        _state.update { s ->
+            s.copy(
+                projects = s.projects.map { p ->
+                    if (p.id == projectId) p.copy(comments = p.comments + comment) else p
+                }
+            )
         }
     }
 
@@ -148,6 +179,7 @@ class MainViewModel(
             projectRepository.approveMilestone(projectId, milestoneId, actorName())
                 .onSuccess {
                     pushNotification(NotificationCategory.Project, "Milestone approved", "Signed off on ${it.code}.")
+                    logActivity("Project", "Approved milestone", it.code)
                 }
         }
     }
@@ -155,9 +187,7 @@ class MainViewModel(
     fun requestMilestoneChanges(projectId: String, milestoneId: String, note: String) {
         viewModelScope.launch {
             projectRepository.requestMilestoneChanges(projectId, milestoneId, note, actorName())
-                .onSuccess {
-                    pushNotification(NotificationCategory.Project, "Changes requested", "Delivery lead notified for ${it.code}.")
-                }
+                .onSuccess { pushNotification(NotificationCategory.Project, "Changes requested", "Delivery lead notified for ${it.code}.") }
         }
     }
 
@@ -167,118 +197,130 @@ class MainViewModel(
         }
     }
 
-    fun attachSampleFileToProject(projectId: String, fileName: String) {
-        val doc = DocumentReference(
-            id = "doc-${System.currentTimeMillis()}",
-            scopeType = AttachmentScope.Project,
-            scopeId = projectId,
-            fileName = fileName,
-            category = "Attachment",
-            sizeLabel = "124 KB",
-            uploadedAt = "Just now",
-            uploadedBy = actorName()
-        )
-        _state.update { snapshot ->
-            snapshot.copy(
-                projects = snapshot.projects.map { p ->
-                    if (p.id == projectId) p.copy(documents = listOf(doc) + p.documents) else p
+    fun acceptDeliverable(projectId: String, deliverableId: String) {
+        _state.update { s ->
+            s.copy(
+                projects = s.projects.map { p ->
+                    if (p.id != projectId) p else p.copy(
+                        deliverables = p.deliverables.map { d ->
+                            if (d.id == deliverableId) d.copy(status = DeliverableStatus.Accepted) else d
+                        }
+                    )
                 }
             )
         }
     }
 
+    fun attachSampleFileToProject(projectId: String, fileName: String) {
+        val doc = DocumentReference("doc-${System.currentTimeMillis()}", AttachmentScope.Project, projectId, fileName, "Attachment", "124 KB", "Just now", actorName())
+        _state.update { snapshot ->
+            snapshot.copy(projects = snapshot.projects.map { p -> if (p.id == projectId) p.copy(documents = listOf(doc) + p.documents) else p })
+        }
+    }
+
     fun removeProjectFile(projectId: String, docId: String) {
         _state.update { snapshot ->
-            snapshot.copy(
-                projects = snapshot.projects.map { p ->
-                    if (p.id == projectId) p.copy(documents = p.documents.filterNot { it.id == docId }) else p
-                }
-            )
+            snapshot.copy(projects = snapshot.projects.map { p -> if (p.id == projectId) p.copy(documents = p.documents.filterNot { it.id == docId }) else p })
         }
     }
 
     fun inviteTeamMember(email: String, name: String, role: TeamRole, projectAccess: String) {
         viewModelScope.launch {
             teamRepository.inviteMember(email, name, role, projectAccess)
-                .onSuccess { m ->
-                    pushNotification(NotificationCategory.Team, "Invite sent to ${m.email}", "Role: ${m.role.label}")
-                }
+                .onSuccess { m -> pushNotification(NotificationCategory.Team, "Invite sent to ${m.email}", "Role: ${m.role.label}") }
         }
     }
 
     fun revokeTeamMember(memberId: String) {
-        viewModelScope.launch {
-            teamRepository.revokeMember(memberId)
-        }
+        viewModelScope.launch { teamRepository.revokeMember(memberId) }
     }
 
     fun acceptQuote(quoteId: String) {
         viewModelScope.launch {
             quoteRepository.acceptQuote(quoteId)
-                .onSuccess { q ->
-                    pushNotification(NotificationCategory.Billing, "${q.referenceCode} accepted", q.title)
-                }
+                .onSuccess { q -> pushNotification(NotificationCategory.Billing, "${q.referenceCode} accepted", q.title) }
         }
     }
 
     fun declineQuote(quoteId: String, reason: String) {
         viewModelScope.launch {
             quoteRepository.declineQuote(quoteId, reason)
-                .onSuccess { q ->
-                    pushNotification(NotificationCategory.Billing, "${q.referenceCode} declined", reason.ifBlank { q.title })
-                }
+                .onSuccess { q -> pushNotification(NotificationCategory.Billing, "${q.referenceCode} declined", reason.ifBlank { q.title }) }
         }
+    }
+
+    fun requestQuoteRevision(quoteId: String, note: String) {
+        val rev = QuoteRevision("qr-${System.currentTimeMillis()}", actorName(), note, "Today")
+        _state.update { s ->
+            s.copy(
+                quotes = s.quotes.map { q ->
+                    if (q.id == quoteId) q.copy(status = QuoteStatus.RevisionRequested, revisionHistory = listOf(rev) + q.revisionHistory) else q
+                }
+            )
+        }
+        logActivity("Billing", "Requested quote revision", note)
     }
 
     fun payInvoiceWithMpesa(invoiceId: String, phone: String, onComplete: (Result<ClientInvoice>) -> Unit) {
         viewModelScope.launch {
             val res = invoiceRepository.payInvoiceWithMpesa(invoiceId, phone)
             res.onSuccess { inv ->
+                val payment = PaymentRecord("pay-${System.currentTimeMillis()}", inv.id, inv.referenceCode, inv.title, inv.amountKes, "M-Pesa STK Push", inv.mpesaReceiptCode ?: "SIM", "Today")
+                _state.update { s -> s.copy(payments = listOf(payment) + s.payments) }
                 pushNotification(NotificationCategory.Billing, "Payment received · ${inv.referenceCode}", "Receipt ${inv.mpesaReceiptCode} (preview)")
+                logActivity("Billing", "Paid ${inv.referenceCode}", "Receipt ${inv.mpesaReceiptCode}")
             }
             onComplete(res)
         }
     }
 
+    fun toggleSubscription(subId: String) {
+        _state.update { s ->
+            s.copy(
+                subscriptions = s.subscriptions.map { sub ->
+                    if (sub.id == subId) sub.copy(status = if (sub.status == "Active") "Paused" else "Active") else sub
+                }
+            )
+        }
+    }
+
     fun requestMeeting(projectId: String?, projectCode: String?, projectTitle: String, leadName: String, dateLabel: String, timeSlot: String, topic: String) {
         viewModelScope.launch {
-            val meeting = LeadMeeting(
-                id = "mtg-${System.currentTimeMillis()}",
-                projectId = projectId,
-                projectCode = projectCode,
-                projectTitle = projectTitle,
-                leadName = leadName,
-                dateLabel = dateLabel,
-                timeSlot = timeSlot,
-                topic = topic.ifBlank { "Project sync for $projectTitle" },
-                status = "Requested",
-                createdAt = "Just now"
-            )
+            val meeting = LeadMeeting("mtg-${System.currentTimeMillis()}", projectId, projectCode, projectTitle, leadName, dateLabel, timeSlot, topic.ifBlank { "Project sync for $projectTitle" }, "Requested", "Just now")
             meetingRepository.requestMeeting(meeting)
-                .onSuccess {
-                    pushNotification(NotificationCategory.Project, "Call requested · $dateLabel", "$timeSlot with $leadName")
-                }
+                .onSuccess { pushNotification(NotificationCategory.Project, "Call requested · $dateLabel", "$timeSlot with $leadName") }
         }
+    }
+
+    fun updateOrganization(org: OrganizationSettings) {
+        _state.update { it.copy(organization = org) }
+        logActivity("Profile", "Updated organization", org.companyName)
     }
 
     fun updateAlertPreferences(transform: (LocalClientPreferences) -> LocalClientPreferences) {
-        _state.update { snapshot ->
-            snapshot.copy(preferences = transform(snapshot.preferences))
-        }
+        _state.update { snapshot -> snapshot.copy(preferences = transform(snapshot.preferences)) }
+    }
+
+    fun updateCommPrefs(transform: (CommunicationPreferences) -> CommunicationPreferences) {
+        _state.update { snapshot -> snapshot.copy(commPrefs = transform(snapshot.commPrefs)) }
+    }
+
+    fun revokeSession(sessionId: String) {
+        _state.update { s -> s.copy(sessions = s.sessions.filterNot { it.id == sessionId && !it.isCurrent }) }
+        logActivity("Security", "Revoked session", sessionId)
+    }
+
+    fun toggleNotificationRead(notificationId: String) {
+        _state.update { s -> s.copy(notifications = s.notifications.map { if (it.id == notificationId) it.copy(isRead = !it.isRead) else it }) }
     }
 
     fun markAllNotificationsRead() {
-        _state.update { snapshot ->
-            snapshot.copy(notifications = snapshot.notifications.map { it.copy(isRead = true) })
-        }
+        _state.update { snapshot -> snapshot.copy(notifications = snapshot.notifications.map { it.copy(isRead = true) }) }
     }
 
     fun updateDisplayName(rawName: String) {
         val normalized = normalizeDisplayName(rawName)
-        _state.update { snapshot ->
-            snapshot.copy(
-                profile = snapshot.profile.copy(displayName = normalized)
-            )
-        }
+        _state.update { snapshot -> snapshot.copy(profile = snapshot.profile.copy(displayName = normalized)) }
+        logActivity("Profile", "Updated display name", normalized)
     }
 }

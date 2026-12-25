@@ -4,10 +4,15 @@ import {
   ArrowLeft,
   Calendar,
   CheckCircle2,
+  CheckSquare,
   ChevronRight,
   Circle,
   Clock,
+  Download,
   LifeBuoy,
+  MessageSquare,
+  Send,
+  Square,
   Users,
   X,
 } from 'lucide-react';
@@ -15,9 +20,11 @@ import type {
   DataViewState,
   DocumentReference,
   Project,
+  ProjectDeliverable,
   ProjectMilestone,
   ProjectStatus,
 } from '../domain/models';
+import { downloadDocumentSample } from '../lib/clientHelpers';
 import {
   EmptyStateView,
   ErrorStateView,
@@ -33,6 +40,7 @@ import {
 } from '../components/FeatureWidgets';
 
 type FilterKey = 'All' | ProjectStatus;
+type ProjectSection = 'overview' | 'tasks' | 'discuss' | 'deliverables' | 'files';
 
 interface ProjectsScreenProps {
   projects: Project[];
@@ -62,7 +70,7 @@ export function ProjectsScreen({
           Projects
         </h1>
         <p className="text-xs text-[#A1A1AA] mt-1">
-          Track milestones, approve deliverables, and share files.
+          Tasks, milestones, discussions, deliverables, and project files.
         </p>
       </div>
 
@@ -124,6 +132,14 @@ export function ProjectsScreen({
             const pendingApprovals = project.milestones.filter(
               (m) => m.state === 'awaiting_approval'
             ).length;
+            const totalSubtasks = project.tasks.reduce(
+              (sum, t) => sum + t.subtasks.length,
+              0
+            );
+            const doneSubtasks = project.tasks.reduce(
+              (sum, t) => sum + t.subtasks.filter((s) => s.completed).length,
+              0
+            );
             const doneCount = project.milestones.filter(
               (m) => m.state === 'completed'
             ).length;
@@ -157,10 +173,12 @@ export function ProjectsScreen({
                 </p>
 
                 <div className="space-y-2 pt-1">
-                  <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center justify-between text-xs gap-2">
                     <ProjectStatusLabel status={project.status} />
-                    <span className="font-mono text-[#D4D4D8] tabular-nums">
-                      {doneCount}/{project.milestones.length} milestones · {project.progressPercent}%
+                    <span className="font-mono text-[11px] text-[#D4D4D8] tabular-nums whitespace-nowrap">
+                      {doneCount}/{project.milestones.length} milestones
+                      {totalSubtasks > 0 ? ` · ${doneSubtasks}/${totalSubtasks} subtasks` : ''}
+                      {` · ${project.progressPercent}%`}
                     </span>
                   </div>
                   <ProgressBar
@@ -189,6 +207,10 @@ interface ProjectDetailsScreenProps {
   onApproveMilestone: (projectId: string, milestoneId: string) => void;
   onRequestMilestoneChanges: (projectId: string, milestoneId: string, note: string) => void;
   onRateMilestone: (projectId: string, milestoneId: string, stars: number, comment: string) => void;
+  onToggleSubtask: (projectId: string, taskId: string, subtaskId: string) => void;
+  onAddComment: (projectId: string, body: string) => void;
+  onAcceptDeliverable: (projectId: string, deliverableId: string) => void;
+  onRequestDeliverableRevision: (projectId: string, deliverableId: string, note: string) => void;
 }
 
 export function ProjectDetailsScreen({
@@ -203,12 +225,35 @@ export function ProjectDetailsScreen({
   onApproveMilestone,
   onRequestMilestoneChanges,
   onRateMilestone,
+  onToggleSubtask,
+  onAddComment,
+  onAcceptDeliverable,
+  onRequestDeliverableRevision,
 }: ProjectDetailsScreenProps) {
+  const [section, setSection] = useState<ProjectSection>('overview');
   const [changesMilestone, setChangesMilestone] = useState<ProjectMilestone | null>(null);
   const [changeNote, setChangeNote] = useState('');
+  const [commentDraft, setCommentDraft] = useState('');
+  const [revisingDeliverable, setRevisingDeliverable] = useState<ProjectDeliverable | null>(null);
+  const [deliverableNote, setDeliverableNote] = useState('');
+
+  const sectionTabs: { id: ProjectSection; label: string }[] = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'tasks', label: `Tasks` },
+    { id: 'discuss', label: `Discuss` },
+    { id: 'deliverables', label: 'Deliverables' },
+    { id: 'files', label: 'Files' },
+  ];
+
+  const handlePostComment = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!commentDraft.trim()) return;
+    onAddComment(project.id, commentDraft.trim());
+    setCommentDraft('');
+  };
 
   return (
-    <div className="px-5 pt-4 pb-8 space-y-6 animate-vex-fade">
+    <div className="px-5 pt-4 pb-8 space-y-5 animate-vex-fade">
       {/* Detail Top Bar */}
       <div className="flex items-center justify-between gap-2">
         <button
@@ -227,196 +272,455 @@ export function ProjectDetailsScreen({
       {/* Overview Header */}
       <section className="space-y-3">
         <ProjectStatusLabel status={project.status} />
-        <h1 className="font-display text-[23px] leading-[1.2] font-semibold text-[#FAFAFA] tracking-[-0.02em]">
+        <h1 className="font-display text-[22px] leading-[1.2] font-semibold text-[#FAFAFA] tracking-[-0.02em]">
           {project.title}
         </h1>
-        <p className="text-[13px] leading-relaxed text-[#D4D4D8]">
+        <p className="text-[13px] leading-relaxed text-[#A1A1AA]">
           {project.summary}
         </p>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#A1A1AA]">
-          <span>{project.divisionName}</span>
-          <span aria-hidden="true">·</span>
-          <span>Lead: {project.leadContact}</span>
-          <span aria-hidden="true">·</span>
-          <span className="tabular-nums">{project.targetWindow}</span>
+
+        <div className="space-y-2 pt-1">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-[#A1A1AA]">Delivery progress</span>
+            <span className="font-mono text-[#FAFAFA] tabular-nums">
+              {project.progressPercent}%
+            </span>
+          </div>
+          <ProgressBar
+            percent={project.progressPercent}
+            accent={project.status === 'Completed' ? 'emerald' : 'violet'}
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() => onOpenBookMeeting(project)}
+            className="min-h-[42px] px-3 rounded-xl bg-[#7C3AED] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:bg-[#6D28D9] cursor-pointer whitespace-nowrap"
+          >
+            <Calendar className="w-3.5 h-3.5" />
+            <span>Book lead</span>
+          </button>
+          <WhatsAppRefButton
+            referenceCode={project.code}
+            contextTitle={project.title}
+            label="WhatsApp"
+            className="w-full justify-center"
+          />
         </div>
       </section>
 
-      {/* Action Shortcuts: Book Meeting, WhatsApp ref, Invite Team */}
-      <div className="grid grid-cols-3 gap-2">
-        <button
-          type="button"
-          onClick={() => onOpenBookMeeting(project)}
-          className="min-h-[44px] px-2 rounded-xl bg-[#7C3AED] text-white text-[11px] font-medium inline-flex items-center justify-center gap-1.5 hover:bg-[#6D28D9] cursor-pointer whitespace-nowrap"
-        >
-          <Calendar className="w-3.5 h-3.5 shrink-0" />
-          <span>Book lead</span>
-        </button>
-        <WhatsAppRefButton
-          referenceCode={project.code}
-          title={project.title}
-          label="WhatsApp"
-        />
-        <button
-          type="button"
-          onClick={onOpenTeam}
-          className="min-h-[44px] px-2 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] text-[11px] font-medium inline-flex items-center justify-center gap-1.5 hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
-        >
-          <Users className="w-3.5 h-3.5 text-[#A78BFA] shrink-0" />
-          <span>Team</span>
-        </button>
+      {/* Segmented Project Sub-Navigation */}
+      <div
+        role="tablist"
+        aria-label="Project workspace sections"
+        className="flex items-center gap-1 p-1 rounded-xl bg-[#17171A] border border-[#27272A] overflow-x-auto"
+      >
+        {sectionTabs.map((t) => {
+          const active = section === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setSection(t.id)}
+              className={`min-h-[36px] px-2.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                active
+                  ? 'bg-[#7C3AED] text-white'
+                  : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+              }`}
+            >
+              {t.label}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Progress Block */}
-      <section className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-2.5">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-[#D4D4D8]">
-            Delivery progress
-          </span>
-          <span className="font-mono text-[15px] font-medium text-[#FAFAFA] tabular-nums">
-            {project.progressPercent}%
-          </span>
-        </div>
-        <ProgressBar
-          percent={project.progressPercent}
-          accent={project.status === 'Completed' ? 'emerald' : 'violet'}
-        />
-        <p className="text-[11px] text-[#A1A1AA]">{project.updatedLabel}</p>
-      </section>
-
-      {/* Milestones with Approve / Request Changes / Rating */}
-      <section className="space-y-3">
-        <h2 className="font-display text-[15px] font-semibold text-[#FAFAFA]">
-          Milestones
-        </h2>
-        <div className="space-y-3">
-          {project.milestones.map((m) => (
-            <div
-              key={m.id}
-              className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-2.5"
-            >
-              <div className="flex items-start gap-2.5">
-                <div className="mt-0.5 shrink-0">
-                  {m.state === 'completed' ? (
-                    <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
-                  ) : m.state === 'awaiting_approval' ? (
-                    <Clock className="w-4 h-4 text-[#FBBF24]" />
-                  ) : m.state === 'changes_requested' ? (
-                    <AlertCircle className="w-4 h-4 text-[#F87171]" />
-                  ) : m.state === 'active' ? (
-                    <Clock className="w-4 h-4 text-[#60A5FA]" />
-                  ) : (
-                    <Circle className="w-4 h-4 text-[#A1A1AA]" />
-                  )}
-                </div>
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-[13px] font-semibold text-[#FAFAFA] leading-snug">
-                      {m.title}
-                    </p>
-                    <span className="font-mono text-[10.5px] text-[#A1A1AA] whitespace-nowrap tabular-nums">
-                      {m.targetDate}
-                    </span>
-                  </div>
-                  <p className="text-xs leading-relaxed text-[#A1A1AA]">{m.summary}</p>
-                  {m.state === 'awaiting_approval' && (
-                    <p className="text-[11px] font-medium text-[#FBBF24]">
-                      Awaiting your approval
-                    </p>
-                  )}
-                  {m.state === 'changes_requested' && m.changeRequestNote && (
-                    <p className="text-[11px] text-[#FCA5A5]">
-                      Changes requested: “{m.changeRequestNote}”
-                    </p>
-                  )}
-                  {m.approvedAt && (
-                    <p className="text-[11px] text-[#10B981]">
-                      Approved · {m.approvedAt}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {m.state === 'awaiting_approval' && (
-                <div className="flex gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => onApproveMilestone(project.id, m.id)}
-                    className="flex-1 min-h-[40px] rounded-xl bg-[#10B981] text-[#0A0A0A] text-xs font-semibold hover:bg-[#34D399] cursor-pointer"
-                  >
-                    Approve milestone
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setChangesMilestone(m);
-                      setChangeNote('');
-                    }}
-                    className="flex-1 min-h-[40px] rounded-xl bg-[#1F1F23] border border-[#27272A] text-xs text-[#FAFAFA] hover:border-white/[0.2] cursor-pointer"
-                  >
-                    Request changes
-                  </button>
-                </div>
-              )}
-
-              {m.state === 'completed' && (
-                <ServiceRatingCard
-                  prompt="Rate this completed milestone"
-                  existingRating={m.rating}
-                  onSubmit={(stars, comment) =>
-                    onRateMilestone(project.id, m.id, stars, comment)
-                  }
-                />
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* File Upload & Download */}
-      <AttachmentPanel
-        title="Project files"
-        scopeType="project"
-        scopeId={project.id}
-        uploadedBy={uploadedBy}
-        files={project.documents}
-        onUpload={(doc) => onUploadFile(project.id, doc)}
-        onRemove={(docId) => onRemoveFile(project.id, docId)}
-      />
-
-      {/* Recent Updates */}
-      <section className="space-y-3">
-        <h2 className="font-display text-[15px] font-semibold text-[#FAFAFA]">
-          Recent updates
-        </h2>
-        <div className="space-y-3">
-          {project.updates.map((u) => (
-            <div
-              key={u.id}
-              className="rounded-2xl bg-[#17171A] border border-[#27272A] p-3.5 space-y-1"
-            >
-              <p className="text-[11px] text-[#A1A1AA]">
-                {u.author} · {u.dateLabel}
+      {/* OVERVIEW TAB: Metadata, Milestones, Timeline */}
+      {section === 'overview' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 gap-y-3 gap-x-4 pt-1 pb-3 border-b border-[#27272A] text-xs">
+            <div>
+              <p className="text-[#71717A] mb-0.5">Division</p>
+              <p className="text-[#FAFAFA] font-medium leading-snug">
+                {project.divisionName}
               </p>
-              <p className="text-xs leading-relaxed text-[#D4D4D8]">{u.note}</p>
             </div>
-          ))}
+            <div>
+              <p className="text-[#71717A] mb-0.5">Target window</p>
+              <p className="text-[#FAFAFA] font-medium tabular-nums">
+                {project.targetWindow}
+              </p>
+            </div>
+            <div>
+              <p className="text-[#71717A] mb-0.5">Lead contact</p>
+              <p className="text-[#FAFAFA] font-medium">{project.leadContact}</p>
+            </div>
+            <div>
+              <p className="text-[#71717A] mb-0.5">Last update</p>
+              <p className="text-[#FAFAFA] font-medium">{project.updatedLabel}</p>
+            </div>
+          </div>
+
+          <section className="space-y-3">
+            <h2 className="font-display text-[16px] font-semibold text-[#FAFAFA]">
+              Milestones & approvals
+            </h2>
+            <div className="space-y-3">
+              {project.milestones.map((m) => (
+                <div
+                  key={m.id}
+                  className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-2.5"
+                >
+                  <div className="flex items-start gap-2.5">
+                    {m.state === 'completed' ? (
+                      <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
+                    ) : m.state === 'awaiting_approval' ? (
+                      <Clock className="w-4 h-4 text-[#FBBF24] shrink-0 mt-0.5" />
+                    ) : m.state === 'changes_requested' ? (
+                      <AlertCircle className="w-4 h-4 text-[#F87171] shrink-0 mt-0.5" />
+                    ) : m.state === 'active' ? (
+                      <Clock className="w-4 h-4 text-[#60A5FA] shrink-0 mt-0.5" />
+                    ) : (
+                      <Circle className="w-4 h-4 text-[#52525B] shrink-0 mt-0.5" />
+                    )}
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <p className="text-[13.5px] font-medium text-[#FAFAFA] leading-snug">
+                        {m.title}
+                      </p>
+                      <p className="text-[11px] text-[#A1A1AA] tabular-nums">
+                        {m.targetDate} ·{' '}
+                        {m.state === 'awaiting_approval'
+                          ? 'Awaiting your approval'
+                          : m.state === 'changes_requested'
+                          ? 'Changes requested'
+                          : m.state === 'completed'
+                          ? m.approvedAt
+                            ? `Approved ${m.approvedAt}`
+                            : 'Completed'
+                          : m.state === 'active'
+                          ? 'In progress'
+                          : 'Upcoming'}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-xs leading-relaxed text-[#A1A1AA]">
+                    {m.summary}
+                  </p>
+                  {m.changeRequestNote && (
+                    <div className="rounded-xl bg-[#FBBF24]/10 border border-[#FBBF24]/25 p-2.5 text-[11px] text-[#FDE68A]">
+                      Note sent: {m.changeRequestNote}
+                    </div>
+                  )}
+                  {m.state === 'awaiting_approval' && (
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => onApproveMilestone(project.id, m.id)}
+                        className="min-h-[42px] px-3 rounded-xl bg-[#10B981] text-[#0A0A0A] text-xs font-semibold hover:bg-[#34D399] cursor-pointer whitespace-nowrap"
+                      >
+                        Approve milestone
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setChangesMilestone(m);
+                          setChangeNote('');
+                        }}
+                        className="min-h-[42px] px-3 rounded-xl bg-[#121214] border border-[#27272A] text-[#FAFAFA] text-xs font-medium hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+                      >
+                        Request changes
+                      </button>
+                    </div>
+                  )}
+                  {m.state === 'completed' && (
+                    <ServiceRatingCard
+                      prompt="Rate this milestone delivery"
+                      existingRating={m.rating}
+                      onSubmit={(stars, comment) =>
+                        onRateMilestone(project.id, m.id, stars, comment)
+                      }
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="font-display text-[16px] font-semibold text-[#FAFAFA]">
+              Timeline & activity history
+            </h2>
+            <div className="divide-y divide-[#27272A] border-t border-b border-[#27272A]">
+              {project.updates.map((upd) => (
+                <div key={upd.id} className="py-3 space-y-1">
+                  <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
+                    <span className="font-medium text-[#D4D4D8]">{upd.author}</span>
+                    <span className="tabular-nums">{upd.dateLabel}</span>
+                  </div>
+                  <p className="text-[12.5px] leading-relaxed text-[#A1A1AA]">
+                    {upd.note}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenSupportForProject(project.id)}
+              className="min-h-[44px] px-3 rounded-xl bg-[#17171A] border border-[#27272A] text-xs font-medium text-[#FAFAFA] inline-flex items-center justify-center gap-1.5 hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+            >
+              <LifeBuoy className="w-3.5 h-3.5 text-[#60A5FA]" />
+              <span>Project support</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenTeam}
+              className="min-h-[44px] px-3 rounded-xl bg-[#17171A] border border-[#27272A] text-xs font-medium text-[#FAFAFA] inline-flex items-center justify-center gap-1.5 hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+            >
+              <Users className="w-3.5 h-3.5 text-[#A78BFA]" />
+              <span>Team access</span>
+            </button>
+          </div>
         </div>
-      </section>
+      )}
 
-      <button
-        type="button"
-        onClick={() => onOpenSupportForProject(project.id)}
-        className="w-full min-h-[48px] px-5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] text-sm font-medium flex items-center justify-center gap-2 hover:border-white/[0.2] transition-colors cursor-pointer whitespace-nowrap"
-      >
-        <LifeBuoy className="w-4 h-4 text-[#60A5FA]" />
-        <span>Contact project support</span>
-      </button>
+      {/* TASKS & SUBTASKS TAB */}
+      {section === 'tasks' && (
+        <section className="space-y-3">
+          {project.tasks.length === 0 ? (
+            <EmptyStateView
+              title="No active tasks"
+              description="Delivery tasks and checkable subtasks for this engagement appear here."
+            />
+          ) : (
+            project.tasks.map((task) => {
+              const done = task.subtasks.filter((s) => s.completed).length;
+              const pct =
+                task.subtasks.length > 0
+                  ? Math.round((done / task.subtasks.length) * 100)
+                  : 0;
+              return (
+                <div
+                  key={task.id}
+                  className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-3"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-[14px] font-semibold text-[#FAFAFA]">
+                        {task.title}
+                      </h3>
+                      <span className="font-mono text-[11px] text-[#A1A1AA] tabular-nums shrink-0">
+                        {done}/{task.subtasks.length}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#A1A1AA]">
+                      {task.assignee} · Due {task.dueDate}
+                    </p>
+                  </div>
 
-      {/* Request Milestone Changes Sheet */}
+                  <ProgressBar percent={pct} accent={pct === 100 ? 'emerald' : 'cobalt'} />
+
+                  <div className="divide-y divide-[#27272A]">
+                    {task.subtasks.map((sub) => (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        onClick={() => onToggleSubtask(project.id, task.id, sub.id)}
+                        className="w-full min-h-[44px] py-2 flex items-center gap-2.5 text-left cursor-pointer"
+                      >
+                        {sub.completed ? (
+                          <CheckSquare className="w-4 h-4 text-[#10B981] shrink-0" />
+                        ) : (
+                          <Square className="w-4 h-4 text-[#71717A] shrink-0" />
+                        )}
+                        <span
+                          className={`text-[13px] ${
+                            sub.completed
+                              ? 'text-[#71717A] line-through'
+                              : 'text-[#FAFAFA]'
+                          }`}
+                        >
+                          {sub.title}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </section>
+      )}
+
+      {/* DISCUSSION & COMMENTS TAB */}
+      {section === 'discuss' && (
+        <section className="space-y-4">
+          {project.comments.length === 0 ? (
+            <EmptyStateView
+              title="Start the project thread"
+              description="Post a question, decision, or review note directly to your VEXNOVA LABS team."
+            />
+          ) : (
+            <div className="space-y-2.5">
+              {project.comments.map((c) => (
+                <div
+                  key={c.id}
+                  className={`rounded-2xl p-3.5 space-y-1 border ${
+                    c.isFromCustomer
+                      ? 'bg-[#7C3AED]/15 border-[#7C3AED]/35'
+                      : 'bg-[#17171A] border-[#27272A]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
+                    <span className="font-medium text-[#FAFAFA] inline-flex items-center gap-1.5">
+                      <MessageSquare className="w-3 h-3 text-[#A78BFA]" />
+                      {c.author}
+                    </span>
+                    <span className="tabular-nums">{c.createdAt}</span>
+                  </div>
+                  <p className="text-[13px] leading-relaxed text-[#D4D4D8]">
+                    {c.body}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <form onSubmit={handlePostComment} className="space-y-2">
+            <textarea
+              rows={3}
+              value={commentDraft}
+              onChange={(e) => setCommentDraft(e.target.value)}
+              placeholder={`Add a comment on ${project.code}...`}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[13px] text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#7C3AED] resize-none"
+            />
+            <button
+              type="submit"
+              disabled={!commentDraft.trim()}
+              className="w-full min-h-[44px] rounded-xl bg-[#7C3AED] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:bg-[#6D28D9] disabled:opacity-50 cursor-pointer"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>Post comment</span>
+            </button>
+          </form>
+        </section>
+      )}
+
+      {/* DELIVERABLE CENTER TAB */}
+      {section === 'deliverables' && (
+        <section className="space-y-3">
+          {project.deliverables.length === 0 ? (
+            <EmptyStateView
+              title="No deliverables published yet"
+              description="Approved builds, reports, and signed-off handoff artifacts will appear here."
+            />
+          ) : (
+            project.deliverables.map((del) => (
+              <div
+                key={del.id}
+                className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-mono text-[11px] text-[#A1A1AA] tabular-nums">
+                      {del.version} · {del.deliveredAt} ·{' '}
+                      <span
+                        className={
+                          del.status === 'Accepted'
+                            ? 'text-[#10B981]'
+                            : del.status === 'Revision Requested'
+                            ? 'text-[#FBBF24]'
+                            : 'text-[#60A5FA]'
+                        }
+                      >
+                        {del.status}
+                      </span>
+                    </p>
+                    <h3 className="text-[14px] font-semibold text-[#FAFAFA] mt-0.5">
+                      {del.title}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Download ${del.fileName}`}
+                    onClick={() =>
+                      downloadDocumentSample({
+                        id: del.id,
+                        scopeType: 'project',
+                        scopeId: project.id,
+                        fileName: del.fileName,
+                        category: 'Report',
+                        sizeLabel: del.sizeLabel,
+                        uploadedAt: del.deliveredAt,
+                        uploadedBy: project.leadContact,
+                        downloadContent: del.downloadContent,
+                      })
+                    }
+                    className="min-w-[40px] min-h-[40px] rounded-xl bg-[#121214] border border-[#27272A] flex items-center justify-center text-[#FAFAFA] hover:border-white/[0.2] cursor-pointer shrink-0"
+                  >
+                    <Download className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <p className="text-xs leading-relaxed text-[#A1A1AA]">
+                  {del.summary}
+                </p>
+
+                {del.revisionNote && (
+                  <p className="text-[11px] text-[#FDE68A]">
+                    Revision note: {del.revisionNote}
+                  </p>
+                )}
+
+                {del.status !== 'Accepted' && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onAcceptDeliverable(project.id, del.id)}
+                      className="min-h-[40px] px-3 rounded-xl bg-[#10B981] text-[#0A0A0A] text-xs font-semibold hover:bg-[#34D399] cursor-pointer whitespace-nowrap"
+                    >
+                      Accept deliverable
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRevisingDeliverable(del);
+                        setDeliverableNote('');
+                      }}
+                      className="min-h-[40px] px-3 rounded-xl bg-[#121214] border border-[#27272A] text-[#FAFAFA] text-xs font-medium hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+                    >
+                      Request revision
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </section>
+      )}
+
+      {/* DOCUMENT LIBRARY TAB */}
+      {section === 'files' && (
+        <AttachmentPanel
+          title="Document library"
+          scopeType="project"
+          scopeId={project.id}
+          uploadedBy={uploadedBy}
+          files={project.documents}
+          onUpload={(doc) => onUploadFile(project.id, doc)}
+          onRemove={(docId) => onRemoveFile(project.id, docId)}
+        />
+      )}
+
+      {/* Request Milestone Changes Modal */}
       {changesMilestone && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-[400px] rounded-t-3xl sm:rounded-3xl bg-[#121214] border border-[#27272A] p-5 space-y-4 animate-vex-sheet">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#121214] border border-[#27272A] p-5 space-y-4 animate-vex-sheet">
+            <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
               <h2 className="font-display text-[17px] font-semibold text-[#FAFAFA]">
                 Request changes
@@ -424,18 +728,22 @@ export function ProjectDetailsScreen({
               <button
                 type="button"
                 onClick={() => setChangesMilestone(null)}
+                aria-label="Close"
                 className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A1A1AA] hover:bg-white/[0.06] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-[#A1A1AA]">{changesMilestone.title}</p>
+            <p className="text-xs text-[#A1A1AA]">
+              Describe what should be adjusted on{' '}
+              <span className="text-[#FAFAFA] font-medium">{changesMilestone.title}</span>.
+            </p>
             <textarea
               rows={3}
               value={changeNote}
               onChange={(e) => setChangeNote(e.target.value)}
-              placeholder="Describe the adjustments needed before approval..."
-              className="w-full px-3.5 py-3 rounded-xl bg-[#17171A] border border-[#27272A] text-xs text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#7C3AED] resize-none"
+              placeholder="List specific items or acceptance criteria..."
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[13px] text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#7C3AED] resize-none"
             />
             <button
               type="button"
@@ -448,9 +756,53 @@ export function ProjectDetailsScreen({
                 );
                 setChangesMilestone(null);
               }}
-              className="w-full min-h-[46px] rounded-xl bg-[#7C3AED] text-white text-sm font-medium disabled:opacity-50 cursor-pointer"
+              className="w-full min-h-[46px] rounded-xl bg-[#7C3AED] text-white text-sm font-medium hover:bg-[#6D28D9] disabled:opacity-50 cursor-pointer"
             >
               Send change request
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Request Deliverable Revision Modal */}
+      {revisingDeliverable && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#121214] border border-[#27272A] p-5 space-y-4 animate-vex-sheet">
+            <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-[17px] font-semibold text-[#FAFAFA]">
+                Revise deliverable
+              </h2>
+              <button
+                type="button"
+                onClick={() => setRevisingDeliverable(null)}
+                aria-label="Close"
+                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A1A1AA] hover:bg-white/[0.06] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <textarea
+              rows={3}
+              value={deliverableNote}
+              onChange={(e) => setDeliverableNote(e.target.value)}
+              placeholder={`Notes for ${revisingDeliverable.title}...`}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[13px] text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#7C3AED] resize-none"
+            />
+            <button
+              type="button"
+              disabled={!deliverableNote.trim()}
+              onClick={() => {
+                onRequestDeliverableRevision(
+                  project.id,
+                  revisingDeliverable.id,
+                  deliverableNote.trim()
+                );
+                setRevisingDeliverable(null);
+              }}
+              className="w-full min-h-[46px] rounded-xl bg-[#7C3AED] text-white text-sm font-medium hover:bg-[#6D28D9] disabled:opacity-50 cursor-pointer"
+            >
+              Submit revision request
             </button>
           </div>
         </div>

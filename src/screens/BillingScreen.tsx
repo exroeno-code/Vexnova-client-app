@@ -10,43 +10,59 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import type { ClientInvoice, ClientQuote } from '../domain/models';
+import type {
+  ClientInvoice,
+  ClientQuote,
+  PaymentRecord,
+  SubscriptionPlan,
+} from '../domain/models';
 import {
   downloadInvoiceReceipt,
   formatKes,
   generateSampleMpesaReceipt,
   normalizeKenyanMpesaPhone,
 } from '../lib/clientHelpers';
-import { SampleDataBanner } from '../components/VexnovaUI';
+import { ProgressBar, SampleDataBanner } from '../components/VexnovaUI';
 import { WhatsAppRefButton } from '../components/FeatureWidgets';
 
-type BillingSection = 'quotes' | 'invoices';
+export type BillingSection = 'quotes' | 'invoices' | 'payments' | 'subscriptions';
 type StkPhase = 'input' | 'sending' | 'awaiting_pin' | 'paid' | 'failed';
 
 interface BillingScreenProps {
   quotes: ClientQuote[];
   invoices: ClientInvoice[];
+  payments: PaymentRecord[];
+  subscriptions: SubscriptionPlan[];
   initialSection?: BillingSection;
   onBack: () => void;
   onAcceptQuote: (quoteId: string) => void;
   onDeclineQuote: (quoteId: string, reason: string) => void;
+  onRequestQuoteRevision: (quoteId: string, note: string) => void;
   onInvoicePaid: (invoiceId: string, phone: string, receiptCode: string) => void;
+  onToggleSubscriptionStatus: (subId: string) => void;
 }
 
 export function BillingScreen({
   quotes,
   invoices,
+  payments,
+  subscriptions,
   initialSection = 'quotes',
   onBack,
   onAcceptQuote,
   onDeclineQuote,
+  onRequestQuoteRevision,
   onInvoicePaid,
+  onToggleSubscriptionStatus,
 }: BillingScreenProps) {
   const [section, setSection] = useState<BillingSection>(initialSection);
 
-  // Decline quote modal
-  const [decliningQuote, setDecliningQuote] = useState<ClientQuote | null>(null);
-  const [declineReason, setDeclineReason] = useState('');
+  // Decline / revise quote modal
+  const [quoteModal, setQuoteModal] = useState<{
+    quote: ClientQuote;
+    mode: 'decline' | 'revise';
+  } | null>(null);
+  const [quoteNote, setQuoteNote] = useState('');
 
   // M-Pesa STK Push modal
   const [payingInvoice, setPayingInvoice] = useState<ClientInvoice | null>(null);
@@ -54,6 +70,11 @@ export function BillingScreen({
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [stkPhase, setStkPhase] = useState<StkPhase>('input');
   const [receiptCode, setReceiptCode] = useState<string | null>(null);
+
+  const outstandingKes = invoices
+    .filter((i) => i.status !== 'Paid')
+    .reduce((sum, i) => sum + i.amountKes, 0);
+  const totalPaidKes = payments.reduce((sum, p) => sum + p.amountKes, 0);
 
   const openPaySheet = (inv: ClientInvoice) => {
     setPayingInvoice(inv);
@@ -67,28 +88,58 @@ export function BillingScreen({
     if (!payingInvoice) return;
     const normalized = normalizeKenyanMpesaPhone(mpesaRawPhone);
     if (!normalized) {
-      setPhoneError('Enter a valid Kenyan M-Pesa number (e.g. 0712 345 678 or +254712345678).');
+      setPhoneError(
+        'Enter a valid Kenyan M-Pesa number (e.g. 0712 345 678 or +254712345678).'
+      );
       return;
     }
     setPhoneError(null);
     setStkPhase('sending');
     window.setTimeout(() => {
       setStkPhase('awaiting_pin');
-    }, 900);
+    }, 850);
   };
 
   const handleConfirmSimulatedPin = () => {
     if (!payingInvoice) return;
     const normalized = normalizeKenyanMpesaPhone(mpesaRawPhone) ?? '254712345678';
-    const code = generateSampleMpesaReceipt();
-    setReceiptCode(code);
+    const generated = generateSampleMpesaReceipt();
+    setReceiptCode(generated);
     setStkPhase('paid');
-    onInvoicePaid(payingInvoice.id, normalized, code);
+    onInvoicePaid(payingInvoice.id, normalized, generated);
+  };
+
+  const tabs: { id: BillingSection; label: string }[] = [
+    { id: 'quotes', label: 'Quotes' },
+    { id: 'invoices', label: 'Invoices' },
+    { id: 'payments', label: 'Payments' },
+    { id: 'subscriptions', label: 'Plans' },
+  ];
+
+  const downloadPaymentReceipt = (payment: PaymentRecord) => {
+    const matched = invoices.find((inv) => inv.id === payment.invoiceId);
+    if (matched) {
+      downloadInvoiceReceipt(matched);
+      return;
+    }
+    downloadInvoiceReceipt({
+      id: payment.invoiceId,
+      referenceCode: payment.invoiceRef,
+      title: payment.title,
+      dueDate: payment.paidAt,
+      issuedAt: payment.paidAt,
+      amountKes: payment.amountKes,
+      status: 'Paid',
+      paidAt: payment.paidAt,
+      mpesaReceiptCode: payment.receiptCode,
+      mpesaPhone: payment.phone,
+      items: [{ id: payment.id, label: payment.title, amountKes: payment.amountKes }],
+    });
   };
 
   return (
     <div className="px-5 pt-4 pb-8 space-y-5 animate-vex-fade">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between">
         <button
           type="button"
           onClick={onBack}
@@ -101,129 +152,171 @@ export function BillingScreen({
 
       <div>
         <h1 className="font-display text-[24px] font-semibold text-[#FAFAFA] tracking-[-0.02em]">
-          Quotes & Invoices
+          Billing & records
         </h1>
         <p className="text-xs text-[#A1A1AA] mt-1">
-          Review proposals, pay with M-Pesa, and download payment receipts.
+          Quotes, invoices, payment history, receipts, and active retainers.
         </p>
       </div>
+
+      {/* Outstanding Balance Summary */}
+      <section className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 grid grid-cols-2 gap-4">
+        <div>
+          <p className="text-[11px] text-[#A1A1AA]">Outstanding balance</p>
+          <p
+            className={`font-display text-[20px] font-semibold tabular-nums mt-0.5 ${
+              outstandingKes > 0 ? 'text-[#FBBF24]' : 'text-[#10B981]'
+            }`}
+          >
+            {formatKes(outstandingKes)}
+          </p>
+        </div>
+        <div>
+          <p className="text-[11px] text-[#A1A1AA]">Total paid (history)</p>
+          <p className="font-display text-[20px] font-semibold text-[#FAFAFA] tabular-nums mt-0.5">
+            {formatKes(totalPaidKes)}
+          </p>
+        </div>
+      </section>
 
       <SampleDataBanner compact />
 
       <div
-        className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#17171A] border border-[#27272A]"
         role="tablist"
+        aria-label="Billing sections"
+        className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#17171A] border border-[#27272A]"
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={section === 'quotes'}
-          onClick={() => setSection('quotes')}
-          className={`min-h-[40px] rounded-lg text-xs font-medium cursor-pointer transition-colors ${
-            section === 'quotes'
-              ? 'bg-[#7C3AED] text-white'
-              : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
-          }`}
-        >
-          Quotes ({quotes.filter((q) => q.status === 'Pending').length} pending)
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={section === 'invoices'}
-          onClick={() => setSection('invoices')}
-          className={`min-h-[40px] rounded-lg text-xs font-medium cursor-pointer transition-colors ${
-            section === 'invoices'
-              ? 'bg-[#7C3AED] text-white'
-              : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
-          }`}
-        >
-          Invoices ({invoices.filter((i) => i.status !== 'Paid').length} due)
-        </button>
+        {tabs.map((tab) => {
+          const active = section === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setSection(tab.id)}
+              className={`min-h-[38px] rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                active
+                  ? 'bg-[#7C3AED] text-white'
+                  : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
+      {/* QUOTES TAB */}
       {section === 'quotes' && (
-        <div className="space-y-3">
-          {quotes.map((qt) => (
-            <article
-              key={qt.id}
-              className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-3"
+        <section className="space-y-3">
+          {quotes.map((quote) => (
+            <div
+              key={quote.id}
+              className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-3.5"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[11px] text-[#A1A1AA] tabular-nums">
-                  {qt.referenceCode} · Valid {qt.validUntil}
-                </span>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-mono text-[11px] text-[#A1A1AA] tabular-nums">
+                    {quote.referenceCode} · Valid until {quote.validUntil}
+                  </p>
+                  <h2 className="font-display text-[15.5px] font-semibold text-[#FAFAFA] leading-snug mt-0.5">
+                    {quote.title}
+                  </h2>
+                </div>
                 <span
-                  className={`inline-flex items-center gap-1 text-xs font-medium ${
-                    qt.status === 'Accepted'
+                  className={`inline-flex items-center gap-1 text-[11px] font-medium shrink-0 ${
+                    quote.status === 'Accepted'
                       ? 'text-[#10B981]'
-                      : qt.status === 'Declined'
+                      : quote.status === 'Declined'
                       ? 'text-[#F87171]'
                       : 'text-[#FBBF24]'
                   }`}
                 >
-                  {qt.status === 'Accepted' ? (
+                  {quote.status === 'Accepted' ? (
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                  ) : qt.status === 'Declined' ? (
+                  ) : quote.status === 'Declined' ? (
                     <XCircle className="w-3.5 h-3.5" />
                   ) : (
                     <Clock className="w-3.5 h-3.5" />
                   )}
-                  <span>{qt.status}</span>
+                  <span>{quote.status}</span>
                 </span>
               </div>
 
-              <div>
-                <h2 className="font-display text-[15px] font-semibold text-[#FAFAFA] leading-snug">
-                  {qt.title}
-                </h2>
-                <p className="text-xs text-[#A1A1AA] mt-1 leading-relaxed">
-                  {qt.summary}
-                </p>
-              </div>
+              <p className="text-xs leading-relaxed text-[#A1A1AA]">
+                {quote.summary}
+              </p>
 
-              <div className="divide-y divide-[#27272A] border-t border-b border-[#27272A] py-1">
-                {qt.items.map((item) => (
+              <div className="divide-y divide-[#27272A] border-t border-b border-[#27272A]">
+                {quote.items.map((item) => (
                   <div
                     key={item.id}
                     className="py-2 flex items-center justify-between gap-3 text-xs"
                   >
                     <span className="text-[#D4D4D8]">{item.label}</span>
-                    <span className="font-mono text-[#FAFAFA] tabular-nums whitespace-nowrap">
+                    <span className="font-mono text-[#FAFAFA] tabular-nums shrink-0">
                       {formatKes(item.amountKes)}
                     </span>
                   </div>
                 ))}
-                <div className="py-2.5 flex items-center justify-between gap-3">
-                  <span className="text-xs font-semibold text-[#FAFAFA]">Total</span>
-                  <span className="font-mono text-[15px] font-semibold text-[#FAFAFA] tabular-nums">
-                    {formatKes(qt.totalKes)}
+                <div className="py-2.5 flex items-center justify-between gap-3 text-sm font-semibold">
+                  <span className="text-[#FAFAFA]">Total estimate</span>
+                  <span className="font-mono text-[#FAFAFA] tabular-nums">
+                    {formatKes(quote.totalKes)}
                   </span>
                 </div>
               </div>
 
-              {qt.decisionNote && (
+              {quote.revisionHistory.length > 0 && (
+                <div className="rounded-xl bg-[#121214] border border-[#27272A] p-3 space-y-1.5">
+                  <p className="text-[11px] font-medium text-[#D4D4D8]">
+                    Revision history ({quote.revisionHistory.length})
+                  </p>
+                  {quote.revisionHistory.map((rev) => (
+                    <div key={rev.id} className="text-[11px] text-[#A1A1AA] leading-relaxed">
+                      <span className="text-[#FDE68A] font-medium">{rev.author}</span>
+                      {' · '}
+                      <span className="tabular-nums">{rev.createdAt}</span>
+                      {': '}
+                      {rev.note}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {quote.decisionNote && (
                 <p className="text-[11px] text-[#A1A1AA]">
-                  Note: “{qt.decisionNote}”
+                  Note ({quote.decidedAt ?? 'Recorded'}): {quote.decisionNote}
                 </p>
               )}
 
-              {qt.status === 'Pending' && (
-                <div className="flex gap-2">
+              {(quote.status === 'Pending' || quote.status === 'Revision Requested') && (
+                <div className="grid grid-cols-3 gap-1.5">
                   <button
                     type="button"
-                    onClick={() => onAcceptQuote(qt.id)}
-                    className="flex-1 min-h-[44px] rounded-xl bg-[#7C3AED] text-white text-xs font-medium hover:bg-[#6D28D9] cursor-pointer"
+                    onClick={() => onAcceptQuote(quote.id)}
+                    className="min-h-[42px] px-2 rounded-xl bg-[#10B981] text-[#0A0A0A] text-xs font-semibold hover:bg-[#34D399] cursor-pointer whitespace-nowrap"
                   >
-                    Accept quote
+                    Accept
                   </button>
                   <button
                     type="button"
                     onClick={() => {
-                      setDecliningQuote(qt);
-                      setDeclineReason('');
+                      setQuoteModal({ quote, mode: 'revise' });
+                      setQuoteNote('');
                     }}
-                    className="flex-1 min-h-[44px] rounded-xl bg-[#1F1F23] border border-[#27272A] text-[#D4D4D8] text-xs font-medium hover:border-[#F87171]/40 hover:text-[#FCA5A5] cursor-pointer"
+                    className="min-h-[42px] px-2 rounded-xl bg-[#121214] border border-[#27272A] text-[#FAFAFA] text-xs font-medium hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+                  >
+                    Revise
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuoteModal({ quote, mode: 'decline' });
+                      setQuoteNote('');
+                    }}
+                    className="min-h-[42px] px-2 rounded-xl bg-[#121214] border border-[#27272A] text-[#FCA5A5] text-xs font-medium hover:border-[#F87171]/40 cursor-pointer whitespace-nowrap"
                   >
                     Decline
                   </button>
@@ -231,142 +324,276 @@ export function BillingScreen({
               )}
 
               <WhatsAppRefButton
-                referenceCode={qt.referenceCode}
-                title={qt.title}
-                topic="I have a question about this quote."
-                label="Discuss on WhatsApp"
-                fullWidth
+                referenceCode={quote.referenceCode}
+                contextTitle={quote.title}
+                label="Discuss quote on WhatsApp"
+                className="w-full justify-center"
               />
-            </article>
+            </div>
           ))}
-        </div>
+        </section>
       )}
 
+      {/* INVOICES TAB */}
       {section === 'invoices' && (
-        <div className="space-y-3">
-          {invoices.map((inv) => (
-            <article
-              key={inv.id}
-              className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-3"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[11px] text-[#A1A1AA] tabular-nums">
-                  {inv.referenceCode} · Due {inv.dueDate}
-                </span>
-                <span
-                  className={`inline-flex items-center gap-1 text-xs font-medium ${
-                    inv.status === 'Paid'
-                      ? 'text-[#10B981]'
-                      : inv.status === 'Overdue'
-                      ? 'text-[#F87171]'
-                      : 'text-[#FBBF24]'
-                  }`}
-                >
-                  {inv.status === 'Paid' ? (
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                  ) : (
-                    <Clock className="w-3.5 h-3.5" />
-                  )}
-                  <span>{inv.status}</span>
-                </span>
-              </div>
-
-              <div>
-                <h2 className="font-display text-[15px] font-semibold text-[#FAFAFA] leading-snug">
-                  {inv.title}
-                </h2>
-                <p className="font-mono text-[20px] font-semibold text-[#FAFAFA] tabular-nums mt-1.5">
-                  {formatKes(inv.amountKes)}
-                </p>
-              </div>
-
-              {inv.status === 'Paid' && (
-                <div className="rounded-xl bg-[#10B981]/10 border border-[#10B981]/25 p-3 text-[11px] text-[#D4D4D8] space-y-0.5 tabular-nums">
-                  <p className="text-[#10B981] font-medium">
-                    M-Pesa Ref: {inv.mpesaReceiptCode}
-                  </p>
-                  <p>
-                    Paid {inv.paidAt} · +{inv.mpesaPhone}
-                  </p>
-                </div>
-              )}
-
-              <div className="flex flex-col gap-2">
-                {inv.status !== 'Paid' ? (
-                  <button
-                    type="button"
-                    onClick={() => openPaySheet(inv)}
-                    className="w-full min-h-[48px] rounded-xl bg-[#10B981] text-[#0A0A0A] text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#34D399] cursor-pointer"
+        <section className="space-y-3">
+          {invoices.map((inv) => {
+            const paid = inv.status === 'Paid';
+            return (
+              <div
+                key={inv.id}
+                className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-3.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-mono text-[11px] text-[#A1A1AA] tabular-nums">
+                      {inv.referenceCode} · {paid ? `Paid ${inv.paidAt}` : `Due ${inv.dueDate}`}
+                    </p>
+                    <h2 className="font-display text-[15.5px] font-semibold text-[#FAFAFA] leading-snug mt-0.5">
+                      {inv.title}
+                    </h2>
+                  </div>
+                  <span
+                    className={`inline-flex items-center gap-1 text-[11px] font-medium shrink-0 ${
+                      paid ? 'text-[#10B981]' : 'text-[#FBBF24]'
+                    }`}
                   >
-                    <Smartphone className="w-4 h-4" />
-                    <span>Pay with M-Pesa</span>
-                  </button>
+                    {paid ? (
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    ) : (
+                      <Clock className="w-3.5 h-3.5" />
+                    )}
+                    <span>{inv.status}</span>
+                  </span>
+                </div>
+
+                <div className="divide-y divide-[#27272A] border-t border-b border-[#27272A]">
+                  {inv.items.map((line) => (
+                    <div
+                      key={line.id}
+                      className="py-2 flex items-center justify-between gap-3 text-xs"
+                    >
+                      <span className="text-[#D4D4D8]">{line.label}</span>
+                      <span className="font-mono text-[#FAFAFA] tabular-nums shrink-0">
+                        {formatKes(line.amountKes)}
+                      </span>
+                    </div>
+                  ))}
+                  <div className="py-2.5 flex items-center justify-between text-sm font-semibold">
+                    <span className="text-[#FAFAFA]">Amount</span>
+                    <span className="font-mono text-[#FAFAFA] tabular-nums">
+                      {formatKes(inv.amountKes)}
+                    </span>
+                  </div>
+                </div>
+
+                {paid ? (
+                  <div className="space-y-2">
+                    <p className="font-mono text-[11px] text-[#10B981] tabular-nums">
+                      M-Pesa receipt {inv.mpesaReceiptCode}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => downloadInvoiceReceipt(inv)}
+                      className="w-full min-h-[44px] px-4 rounded-xl bg-[#121214] border border-[#27272A] text-xs font-medium text-[#FAFAFA] inline-flex items-center justify-center gap-2 hover:border-white/[0.2] cursor-pointer"
+                    >
+                      <Download className="w-4 h-4 text-[#10B981]" />
+                      <span>Download receipt</span>
+                    </button>
+                  </div>
                 ) : (
                   <button
                     type="button"
-                    onClick={() => downloadInvoiceReceipt(inv)}
-                    className="w-full min-h-[46px] rounded-xl bg-[#1F1F23] border border-[#27272A] text-[#FAFAFA] text-xs font-medium inline-flex items-center justify-center gap-2 hover:border-white/[0.2] cursor-pointer"
+                    onClick={() => openPaySheet(inv)}
+                    className="w-full min-h-[46px] px-4 rounded-xl bg-[#10B981] text-[#0A0A0A] text-xs font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#34D399] cursor-pointer"
                   >
-                    <Download className="w-4 h-4 text-[#A78BFA]" />
-                    <span>Download receipt</span>
+                    <Smartphone className="w-4 h-4" />
+                    <span>Pay {formatKes(inv.amountKes)} with M-Pesa</span>
                   </button>
                 )}
 
                 <WhatsAppRefButton
                   referenceCode={inv.referenceCode}
-                  title={inv.title}
-                  topic="Question regarding this invoice."
-                  label="Ask on WhatsApp"
-                  fullWidth
+                  contextTitle={inv.title}
+                  label="Ask about invoice on WhatsApp"
+                  className="w-full justify-center"
                 />
               </div>
-            </article>
-          ))}
-        </div>
+            );
+          })}
+        </section>
       )}
 
-      {/* Decline Quote Sheet */}
-      {decliningQuote && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-[400px] rounded-t-3xl sm:rounded-3xl bg-[#121214] border border-[#27272A] p-5 space-y-4 animate-vex-sheet">
+      {/* PAYMENT HISTORY TAB */}
+      {section === 'payments' && (
+        <section className="space-y-3">
+          {payments.length === 0 ? (
+            <div className="rounded-2xl bg-[#17171A] border border-[#27272A] p-6 text-center text-xs text-[#A1A1AA]">
+              Completed invoice payments and downloadable receipts will appear here.
+            </div>
+          ) : (
+            <div className="divide-y divide-[#27272A] border-t border-b border-[#27272A]">
+              {payments.map((pay) => (
+                <div key={pay.id} className="py-3.5 flex items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-[13.5px] font-semibold text-[#FAFAFA] truncate">
+                      {pay.title}
+                    </p>
+                    <p className="font-mono text-[11px] text-[#10B981] tabular-nums">
+                      {pay.receiptCode} · {formatKes(pay.amountKes)}
+                    </p>
+                    <p className="text-[11px] text-[#A1A1AA] tabular-nums">
+                      {pay.invoiceRef} · {pay.method} · {pay.paidAt}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Download receipt ${pay.receiptCode}`}
+                    onClick={() => downloadPaymentReceipt(pay)}
+                    className="min-w-[40px] min-h-[40px] rounded-xl bg-[#17171A] border border-[#27272A] flex items-center justify-center text-[#FAFAFA] hover:border-white/[0.2] cursor-pointer shrink-0"
+                  >
+                    <Download className="w-4 h-4 text-[#10B981]" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* SUBSCRIPTIONS TAB */}
+      {section === 'subscriptions' && (
+        <section className="space-y-3">
+          {subscriptions.map((sub) => {
+            const pct =
+              sub.hoursIncluded > 0
+                ? Math.round((sub.hoursUsed / sub.hoursIncluded) * 100)
+                : 0;
+            return (
+              <div
+                key={sub.id}
+                className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[11px] text-[#A78BFA]">{sub.divisionName}</p>
+                    <h2 className="font-display text-[15.5px] font-semibold text-[#FAFAFA]">
+                      {sub.name}
+                    </h2>
+                  </div>
+                  <span
+                    className={`text-[11px] font-medium shrink-0 ${
+                      sub.status === 'Active' ? 'text-[#10B981]' : 'text-[#FBBF24]'
+                    }`}
+                  >
+                    {sub.status}
+                  </span>
+                </div>
+
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="font-mono text-[16px] font-semibold text-[#FAFAFA] tabular-nums">
+                    {formatKes(sub.amountKes)}{' '}
+                    <span className="text-[11px] font-normal text-[#A1A1AA]">
+                      / {sub.billingCycle.toLowerCase()}
+                    </span>
+                  </p>
+                  <p className="text-[11px] text-[#A1A1AA] tabular-nums">
+                    Renews {sub.nextRenewalDate}
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] text-[#A1A1AA] tabular-nums">
+                    <span>Included support hours</span>
+                    <span>
+                      {sub.hoursUsed} / {sub.hoursIncluded} hrs
+                    </span>
+                  </div>
+                  <ProgressBar percent={pct} accent={pct > 85 ? 'cobalt' : 'emerald'} />
+                </div>
+
+                <ul className="space-y-1 text-xs text-[#D4D4D8] pt-1">
+                  {sub.includedScope.map((line) => (
+                    <li key={line}>· {line}</li>
+                  ))}
+                </ul>
+
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => onToggleSubscriptionStatus(sub.id)}
+                    className="min-h-[42px] px-3 rounded-xl bg-[#121214] border border-[#27272A] text-xs font-medium text-[#FAFAFA] hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+                  >
+                    {sub.status === 'Active' ? 'Pause preview' : 'Resume plan'}
+                  </button>
+                  <WhatsAppRefButton
+                    referenceCode={sub.id.toUpperCase()}
+                    contextTitle={sub.name}
+                    label="Adjust plan"
+                    className="w-full justify-center"
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      {/* Revise / Decline Quote Sheet */}
+      {quoteModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#121214] border border-[#27272A] p-5 space-y-4 animate-vex-sheet">
+            <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
               <h2 className="font-display text-[17px] font-semibold text-[#FAFAFA]">
-                Decline {decliningQuote.referenceCode}
+                {quoteModal.mode === 'revise'
+                  ? `Request revision · ${quoteModal.quote.referenceCode}`
+                  : `Decline ${quoteModal.quote.referenceCode}`}
               </h2>
               <button
                 type="button"
-                onClick={() => setDecliningQuote(null)}
+                onClick={() => setQuoteModal(null)}
+                aria-label="Close"
                 className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A1A1AA] hover:bg-white/[0.06] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
+            <p className="text-xs text-[#A1A1AA]">
+              {quoteModal.mode === 'revise'
+                ? 'Your revision note stays logged in this quote’s history.'
+                : 'Share an optional note so VEXNOVA LABS can adjust scope or archive cleanly.'}
+            </p>
             <textarea
               rows={3}
-              value={declineReason}
-              onChange={(e) => setDeclineReason(e.target.value)}
-              placeholder="Optional reason or budget/scope adjustment request..."
-              className="w-full px-3.5 py-3 rounded-xl bg-[#17171A] border border-[#27272A] text-xs text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#7C3AED] resize-none"
+              value={quoteNote}
+              onChange={(e) => setQuoteNote(e.target.value)}
+              placeholder={
+                quoteModal.mode === 'revise'
+                  ? 'e.g. Phased delivery or adjusted line items...'
+                  : 'Optional reason...'
+              }
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[13px] text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#7C3AED] resize-none"
             />
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setDecliningQuote(null)}
-                className="flex-1 min-h-[44px] rounded-xl bg-white/[0.06] text-xs text-[#FAFAFA] cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onDeclineQuote(decliningQuote.id, declineReason.trim());
-                  setDecliningQuote(null);
-                }}
-                className="flex-1 min-h-[44px] rounded-xl bg-[#F87171] text-[#0A0A0A] text-xs font-semibold cursor-pointer"
-              >
-                Confirm decline
-              </button>
-            </div>
+            <button
+              type="button"
+              disabled={quoteModal.mode === 'revise' && !quoteNote.trim()}
+              onClick={() => {
+                if (quoteModal.mode === 'revise') {
+                  onRequestQuoteRevision(quoteModal.quote.id, quoteNote.trim());
+                } else {
+                  onDeclineQuote(quoteModal.quote.id, quoteNote.trim());
+                }
+                setQuoteModal(null);
+              }}
+              className={`w-full min-h-[46px] rounded-xl text-sm font-medium cursor-pointer disabled:opacity-50 ${
+                quoteModal.mode === 'revise'
+                  ? 'bg-[#7C3AED] text-white hover:bg-[#6D28D9]'
+                  : 'bg-[#F87171] text-[#0A0A0A] hover:bg-[#FCA5A5]'
+              }`}
+            >
+              {quoteModal.mode === 'revise' ? 'Send revision note' : 'Decline quote'}
+            </button>
           </div>
         </div>
       )}
@@ -374,19 +601,16 @@ export function BillingScreen({
       {/* M-Pesa STK Push Simulation Sheet */}
       {payingInvoice && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-[400px] rounded-t-3xl sm:rounded-3xl bg-[#121214] border border-[#27272A] p-5 space-y-4 animate-vex-sheet">
+          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#121214] border border-[#27272A] p-5 space-y-4 animate-vex-sheet">
+            <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
-              <div>
-                <h2 className="font-display text-[17px] font-semibold text-[#FAFAFA]">
-                  M-Pesa STK Push
-                </h2>
-                <p className="text-[11px] text-[#A1A1AA] font-mono tabular-nums">
-                  {payingInvoice.referenceCode} · {formatKes(payingInvoice.amountKes)}
-                </p>
-              </div>
+              <h2 className="font-display text-[17px] font-semibold text-[#FAFAFA]">
+                M-Pesa checkout (preview)
+              </h2>
               <button
                 type="button"
                 onClick={() => setPayingInvoice(null)}
+                aria-label="Close"
                 className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A1A1AA] hover:bg-white/[0.06] cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -395,119 +619,128 @@ export function BillingScreen({
 
             {stkPhase === 'input' && (
               <form onSubmit={handleStartStkPush} className="space-y-3.5">
+                <div className="rounded-xl bg-[#17171A] border border-[#27272A] p-3 text-xs space-y-1">
+                  <p className="font-mono text-[#A1A1AA] tabular-nums">
+                    {payingInvoice.referenceCode}
+                  </p>
+                  <p className="text-[#FAFAFA] font-medium">{payingInvoice.title}</p>
+                  <p className="font-mono text-[15px] text-[#10B981] font-semibold tabular-nums">
+                    {formatKes(payingInvoice.amountKes)}
+                  </p>
+                </div>
+
                 <div>
-                  <label className="block text-xs font-medium text-[#D4D4D8] mb-1.5">
-                    M-Pesa phone number
+                  <label
+                    htmlFor="mpesa-phone"
+                    className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
+                  >
+                    Kenyan M-Pesa phone number
                   </label>
                   <input
+                    id="mpesa-phone"
                     type="tel"
                     value={mpesaRawPhone}
                     onChange={(e) => {
                       setMpesaRawPhone(e.target.value);
-                      if (phoneError) setPhoneError(null);
+                      setPhoneError(null);
                     }}
                     placeholder="0712 345 678"
-                    className="w-full min-h-[48px] px-4 rounded-xl bg-[#17171A] border border-[#27272A] font-mono text-sm text-[#FAFAFA] tabular-nums focus:outline-none focus:border-[#10B981]"
+                    className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] text-[13px] font-mono tabular-nums focus:outline-none focus:border-[#10B981]"
                   />
                 </div>
+
                 {phoneError && (
-                  <div className="rounded-xl bg-[#F87171]/10 border border-[#F87171]/25 p-3 flex items-start gap-2 text-xs text-[#FCA5A5]">
+                  <div className="rounded-xl bg-[#F87171]/10 border border-[#F87171]/25 p-2.5 flex items-start gap-2 text-xs text-[#FCA5A5]">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#F87171]" />
                     <span>{phoneError}</span>
                   </div>
                 )}
+
+                <p className="text-[11px] text-[#71717A] leading-relaxed">
+                  Simulated STK Push for preview only. Production calls run through a server-side Edge Function holding Daraja keys.
+                </p>
+
                 <button
                   type="submit"
                   className="w-full min-h-[48px] rounded-xl bg-[#10B981] text-[#0A0A0A] text-sm font-semibold hover:bg-[#34D399] cursor-pointer"
                 >
-                  Send payment prompt
+                  Send STK Push
                 </button>
-                <p className="text-[11px] text-[#71717A] text-center">
-                  Preview simulation · Live Daraja STK Push connects server-side in Milestone 2.
-                </p>
               </form>
             )}
 
             {stkPhase === 'sending' && (
-              <div className="py-8 text-center space-y-3">
-                <Loader2 className="w-8 h-8 animate-spin text-[#10B981] mx-auto" />
+              <div className="py-8 flex flex-col items-center gap-3 text-center">
+                <Loader2 className="w-7 h-7 animate-spin text-[#10B981]" />
                 <p className="text-sm font-medium text-[#FAFAFA]">
-                  Sending STK prompt...
+                  Sending prompt to {mpesaRawPhone}...
                 </p>
                 <p className="text-xs text-[#A1A1AA]">
-                  Contacting +{normalizeKenyanMpesaPhone(mpesaRawPhone)}
+                  Simulated Daraja STK Push handoff
                 </p>
               </div>
             )}
 
             {stkPhase === 'awaiting_pin' && (
-              <div className="py-4 space-y-4 text-center">
-                <div className="w-12 h-12 rounded-2xl bg-[#10B981]/15 flex items-center justify-center text-[#10B981] mx-auto">
-                  <Smartphone className="w-6 h-6" />
-                </div>
-                <div className="space-y-1">
+              <div className="space-y-4 py-2">
+                <div className="rounded-xl bg-[#17171A] border border-[#10B981]/30 p-4 space-y-2 text-center">
+                  <Smartphone className="w-6 h-6 text-[#10B981] mx-auto" />
                   <p className="text-sm font-semibold text-[#FAFAFA]">
-                    Check your phone to enter PIN
+                    Check your phone for the M-Pesa prompt
                   </p>
-                  <p className="text-xs text-[#A1A1AA] leading-relaxed">
-                    Prompt sent to +{normalizeKenyanMpesaPhone(mpesaRawPhone)} for{' '}
-                    <span className="font-mono text-[#FAFAFA] tabular-nums">
-                      {formatKes(payingInvoice.amountKes)}
-                    </span>
-                    . Use the buttons below to simulate the callback.
+                  <p className="text-xs text-[#A1A1AA] tabular-nums">
+                    Confirm {formatKes(payingInvoice.amountKes)} on {mpesaRawPhone}.
                   </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setStkPhase('failed')}
-                    className="flex-1 min-h-[44px] rounded-xl bg-[#1F1F23] border border-[#27272A] text-xs text-[#FCA5A5] cursor-pointer"
+                    className="min-h-[44px] rounded-xl bg-[#17171A] border border-[#27272A] text-xs font-medium text-[#FCA5A5] cursor-pointer"
                   >
                     Simulate cancel
                   </button>
                   <button
                     type="button"
                     onClick={handleConfirmSimulatedPin}
-                    className="flex-1 min-h-[44px] rounded-xl bg-[#10B981] text-[#0A0A0A] text-xs font-semibold cursor-pointer"
+                    className="min-h-[44px] rounded-xl bg-[#10B981] text-[#0A0A0A] text-xs font-semibold hover:bg-[#34D399] cursor-pointer"
                   >
-                    Simulate PIN paid
+                    Simulate PIN entered
                   </button>
                 </div>
               </div>
             )}
 
             {stkPhase === 'failed' && (
-              <div className="py-4 space-y-4 text-center">
-                <AlertCircle className="w-8 h-8 text-[#F87171] mx-auto" />
+              <div className="space-y-4 py-2 text-center">
+                <XCircle className="w-8 h-8 text-[#F87171] mx-auto" />
                 <div className="space-y-1">
                   <p className="text-sm font-semibold text-[#FAFAFA]">
                     Payment cancelled
                   </p>
                   <p className="text-xs text-[#A1A1AA]">
-                    No funds were deducted. You can retry the prompt anytime.
+                    No charge was recorded. You can retry whenever ready.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setStkPhase('input')}
-                  className="w-full min-h-[46px] rounded-xl bg-[#7C3AED] text-white text-sm font-medium cursor-pointer"
+                  className="w-full min-h-[44px] rounded-xl bg-[#7C3AED] text-white text-xs font-medium cursor-pointer"
                 >
-                  Retry M-Pesa prompt
+                  Try again
                 </button>
               </div>
             )}
 
-            {stkPhase === 'paid' && (
-              <div className="py-4 space-y-4 text-center">
-                <div className="w-12 h-12 rounded-full bg-[#10B981]/15 flex items-center justify-center text-[#10B981] mx-auto">
-                  <CheckCircle2 className="w-6 h-6" />
-                </div>
+            {stkPhase === 'paid' && receiptCode && (
+              <div className="space-y-4 py-2 text-center">
+                <CheckCircle2 className="w-9 h-9 text-[#10B981] mx-auto" />
                 <div className="space-y-1">
-                  <p className="text-sm font-semibold text-[#FAFAFA]">
-                    Payment confirmed
+                  <p className="text-base font-semibold text-[#FAFAFA]">
+                    Payment received (preview)
                   </p>
                   <p className="font-mono text-xs text-[#10B981] tabular-nums">
-                    Receipt: {receiptCode}
+                    Receipt {receiptCode}
                   </p>
                 </div>
                 <button
@@ -516,21 +749,20 @@ export function BillingScreen({
                     downloadInvoiceReceipt({
                       ...payingInvoice,
                       status: 'Paid',
-                      paidAt: 'Just now',
-                      mpesaReceiptCode: receiptCode ?? undefined,
-                      mpesaPhone:
-                        normalizeKenyanMpesaPhone(mpesaRawPhone) ?? undefined,
+                      paidAt: 'Today',
+                      mpesaReceiptCode: receiptCode,
+                      mpesaPhone: normalizeKenyanMpesaPhone(mpesaRawPhone) ?? undefined,
                     })
                   }
-                  className="w-full min-h-[46px] rounded-xl bg-[#1F1F23] border border-[#27272A] text-[#FAFAFA] text-xs font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-[46px] rounded-xl bg-[#10B981] text-[#0A0A0A] text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <Download className="w-4 h-4 text-[#A78BFA]" />
+                  <Download className="w-4 h-4" />
                   <span>Download receipt</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setPayingInvoice(null)}
-                  className="w-full min-h-[44px] rounded-xl bg-[#7C3AED] text-white text-xs font-medium cursor-pointer"
+                  className="w-full min-h-[42px] rounded-xl bg-white/[0.06] text-xs font-medium text-[#FAFAFA] cursor-pointer"
                 >
                   Done
                 </button>

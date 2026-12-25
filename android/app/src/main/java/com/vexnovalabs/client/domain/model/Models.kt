@@ -15,6 +15,13 @@ enum class MilestoneState(val label: String) {
     ChangesRequested("Changes Requested")
 }
 
+enum class DeliverableStatus(val label: String) {
+    InReview("In Review"),
+    Ready("Ready"),
+    Accepted("Accepted"),
+    RevisionRequested("Revision Requested")
+}
+
 enum class ServiceDivisionId {
     SOFTWARE_ENGINEERING,
     AI_AGENTIC_AUTOMATION,
@@ -24,9 +31,13 @@ enum class ServiceDivisionId {
 }
 
 enum class RequestStatus(val label: String) {
+    Draft("Draft"),
     Submitted("Submitted"),
     UnderReview("Under Review"),
     Scoped("Scoped"),
+    Quoted("Quoted"),
+    RevisionRequested("Revision Requested"),
+    Accepted("Accepted"),
     Scheduled("Scheduled")
 }
 
@@ -42,6 +53,14 @@ enum class TicketStatus(val label: String) {
     Resolved("Resolved")
 }
 
+enum class SupportCategory(val label: String) {
+    Technical("Technical"),
+    ProjectDelivery("Project Delivery"),
+    Billing("Billing"),
+    Security("Security"),
+    Account("Account")
+}
+
 enum class NotificationCategory { Project, Request, Support, Billing, Team, Account }
 
 enum class TeamRole(val label: String) {
@@ -53,13 +72,20 @@ enum class TeamRole(val label: String) {
 enum class QuoteStatus(val label: String) {
     Pending("Pending"),
     Accepted("Accepted"),
-    Declined("Declined")
+    Declined("Declined"),
+    RevisionRequested("Revision Requested")
 }
 
 enum class InvoiceStatus(val label: String) {
     Unpaid("Unpaid"),
     Paid("Paid"),
     Overdue("Overdue")
+}
+
+enum class PreferredChannel(val label: String) {
+    InApp("In-App"),
+    Email("Email"),
+    WhatsApp("WhatsApp")
 }
 
 enum class AttachmentScope { Project, Request, Ticket }
@@ -77,20 +103,50 @@ data class CustomerProfile(
     val avatarUrl: String? = null
 )
 
+/** Stored locally in preview (never written to `public.profiles`). */
+data class OrganizationSettings(
+    val companyName: String = "Meridian Holdings East Africa",
+    val industry: String = "Logistics & Supply Chain",
+    val billingEmail: String = "finance@meridian-holdings.example",
+    val phone: String = "+254 712 345 678",
+    val country: String = "Kenya",
+    val taxId: String = "P051948271Z"
+)
+
 data class AlertChannelSetting(
     val push: Boolean = true,
     val email: Boolean = true
 )
 
-/**
- * Stored locally on device (DataStore/SharedPreferences) in Milestone 1.
- * Never written to `public.profiles`.
- */
+/** Stored locally on device (never written to `public.profiles`). */
 data class LocalClientPreferences(
     val statusChanges: AlertChannelSetting = AlertChannelSetting(push = true, email = true),
     val replies: AlertChannelSetting = AlertChannelSetting(push = true, email = true),
     val quotesAndInvoices: AlertChannelSetting = AlertChannelSetting(push = true, email = true),
     val milestones: AlertChannelSetting = AlertChannelSetting(push = true, email = false)
+)
+
+data class CommunicationPreferences(
+    val preferredChannel: PreferredChannel = PreferredChannel.InApp,
+    val quietHoursEnabled: Boolean = true,
+    val quietHoursWindow: String = "20:00 – 07:00 EAT"
+)
+
+data class AccountActivityEvent(
+    val id: String,
+    val category: String,
+    val title: String,
+    val detail: String,
+    val timestamp: String
+)
+
+data class ActiveSession(
+    val id: String,
+    val device: String,
+    val browserOrApp: String,
+    val location: String,
+    val lastActive: String,
+    val isCurrent: Boolean
 )
 
 data class ServiceRating(
@@ -108,6 +164,40 @@ data class ProjectMilestone(
     val changeRequestNote: String? = null,
     val approvedAt: String? = null,
     val rating: ServiceRating? = null
+)
+
+data class ProjectSubtask(
+    val id: String,
+    val title: String,
+    val completed: Boolean
+)
+
+data class ProjectTask(
+    val id: String,
+    val title: String,
+    val assignee: String,
+    val dueDate: String,
+    val subtasks: List<ProjectSubtask>
+)
+
+data class ProjectComment(
+    val id: String,
+    val author: String,
+    val isFromCustomer: Boolean,
+    val body: String,
+    val createdAt: String
+)
+
+data class ProjectDeliverable(
+    val id: String,
+    val title: String,
+    val version: String,
+    val deliveredAt: String,
+    val fileName: String,
+    val sizeLabel: String,
+    val status: DeliverableStatus,
+    val summary: String,
+    val revisionNote: String? = null
 )
 
 data class ProjectUpdate(
@@ -141,6 +231,9 @@ data class Project(
     val targetWindow: String,
     val updatedLabel: String,
     val milestones: List<ProjectMilestone>,
+    val tasks: List<ProjectTask> = emptyList(),
+    val comments: List<ProjectComment> = emptyList(),
+    val deliverables: List<ProjectDeliverable> = emptyList(),
     val updates: List<ProjectUpdate>,
     val documents: List<DocumentReference> = emptyList()
 )
@@ -171,7 +264,18 @@ data class ServiceRequest(
     val status: RequestStatus,
     val createdAt: String,
     val updatedAt: String,
+    val linkedQuoteId: String? = null,
     val attachments: List<DocumentReference> = emptyList()
+)
+
+data class RequestDraft(
+    val id: String,
+    val divisionId: ServiceDivisionId,
+    val projectTitle: String,
+    val description: String,
+    val requirements: List<String>,
+    val timeline: String,
+    val savedAt: String
 )
 
 data class SupportMessage(
@@ -186,6 +290,7 @@ data class SupportTicket(
     val id: String,
     val referenceCode: String,
     val subject: String,
+    val category: SupportCategory = SupportCategory.Technical,
     val projectId: String? = null,
     val projectTitle: String? = null,
     val priority: TicketPriority,
@@ -212,12 +317,20 @@ data class QuoteLineItem(
     val amountKes: Long
 )
 
+data class QuoteRevision(
+    val id: String,
+    val author: String,
+    val note: String,
+    val createdAt: String
+)
+
 data class ClientQuote(
     val id: String,
     val referenceCode: String,
     val title: String,
     val projectId: String? = null,
     val projectTitle: String? = null,
+    val linkedRequestId: String? = null,
     val validUntil: String,
     val summary: String,
     val status: QuoteStatus,
@@ -225,7 +338,8 @@ data class ClientQuote(
     val totalKes: Long,
     val issuedAt: String,
     val decisionNote: String? = null,
-    val decidedAt: String? = null
+    val decidedAt: String? = null,
+    val revisionHistory: List<QuoteRevision> = emptyList()
 )
 
 data class ClientInvoice(
@@ -242,6 +356,30 @@ data class ClientInvoice(
     val mpesaReceiptCode: String? = null,
     val mpesaPhone: String? = null,
     val items: List<QuoteLineItem>
+)
+
+data class PaymentRecord(
+    val id: String,
+    val invoiceId: String,
+    val invoiceRef: String,
+    val title: String,
+    val amountKes: Long,
+    val method: String,
+    val receiptCode: String,
+    val paidAt: String
+)
+
+data class SubscriptionPlan(
+    val id: String,
+    val name: String,
+    val divisionName: String,
+    val status: String,
+    val billingCycle: String,
+    val amountKes: Long,
+    val nextRenewalDate: String,
+    val includedScope: List<String>,
+    val hoursIncluded: Int,
+    val hoursUsed: Int
 )
 
 data class LeadMeeting(
@@ -277,6 +415,7 @@ data class NewServiceRequestInput(
 
 data class NewSupportTicketInput(
     val subject: String,
+    val category: SupportCategory = SupportCategory.Technical,
     val projectId: String? = null,
     val priority: TicketPriority,
     val message: String,

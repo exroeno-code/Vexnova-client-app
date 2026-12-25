@@ -2,18 +2,24 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
+  FileEdit,
   Loader2,
   Plus,
+  Save,
+  Trash2,
   X,
 } from 'lucide-react';
 import type {
+  ClientQuote,
   DataViewState,
   DocumentReference,
   NewServiceRequestInput,
+  RequestDraft,
   ServiceDivision,
   ServiceDivisionId,
   ServiceRequest,
 } from '../domain/models';
+import { formatKes } from '../lib/clientHelpers';
 import {
   EmptyStateView,
   ErrorStateView,
@@ -23,24 +29,57 @@ import {
 } from '../components/VexnovaUI';
 import { AttachmentPanel, WhatsAppRefButton } from '../components/FeatureWidgets';
 
-type RequestTab = 'history' | 'new';
+type RequestTab = 'history' | 'drafts' | 'new';
+
+const PROGRESS_STEPS = ['Submitted', 'Under Review', 'Quoted', 'Accepted'];
+
+function stepIndexForStatus(status: ServiceRequest['status']): number {
+  switch (status) {
+    case 'Submitted':
+      return 0;
+    case 'Under Review':
+    case 'Scoped':
+      return 1;
+    case 'Quoted':
+    case 'Revision Requested':
+      return 2;
+    case 'Accepted':
+    case 'Scheduled':
+      return 3;
+    default:
+      return 0;
+  }
+}
 
 interface RequestsScreenProps {
   requests: ServiceRequest[];
+  drafts: RequestDraft[];
+  quotes: ClientQuote[];
   divisions: ServiceDivision[];
   uploadedBy: string;
   viewState: DataViewState;
-  initialMode?: RequestTab;
+  initialMode?: 'history' | 'new';
   preselectedDivisionId?: ServiceDivisionId;
   onRetry: () => void;
-  onSubmitRequest: (input: NewServiceRequestInput) => Promise<ServiceRequest>;
+  onSubmitRequest: (
+    input: NewServiceRequestInput,
+    fromDraftId?: string
+  ) => Promise<ServiceRequest>;
+  onSaveDraft: (draft: Omit<RequestDraft, 'id' | 'savedAt'> & { id?: string }) => void;
+  onDeleteDraft: (draftId: string) => void;
   onUploadRequestFile: (requestId: string, doc: DocumentReference) => void;
   onRemoveRequestFile: (requestId: string, docId: string) => void;
+  onAcceptQuote: (quoteId: string) => void;
+  onDeclineQuote: (quoteId: string, reason: string) => void;
+  onRequestQuoteRevision: (quoteId: string, note: string) => void;
+  onOpenBillingQuotes: () => void;
   onConsumePreselect: () => void;
 }
 
 export function RequestsScreen({
   requests,
+  drafts,
+  quotes,
   divisions,
   uploadedBy,
   viewState,
@@ -48,11 +87,18 @@ export function RequestsScreen({
   preselectedDivisionId,
   onRetry,
   onSubmitRequest,
+  onSaveDraft,
+  onDeleteDraft,
   onUploadRequestFile,
   onRemoveRequestFile,
+  onAcceptQuote,
+  onDeclineQuote,
+  onRequestQuoteRevision,
+  onOpenBillingQuotes,
   onConsumePreselect,
 }: RequestsScreenProps) {
   const [tab, setTab] = useState<RequestTab>(initialMode);
+  const [editingDraftId, setEditingDraftId] = useState<string | undefined>(undefined);
   const [divisionId, setDivisionId] = useState<ServiceDivisionId>(
     preselectedDivisionId ?? 'software-engineering'
   );
@@ -63,12 +109,21 @@ export function RequestsScreen({
   const [requirements, setRequirements] = useState<string[]>([]);
   const [draftFiles, setDraftFiles] = useState<DocumentReference[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
+  const [draftSavedMsg, setDraftSavedMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [createdRef, setCreatedRef] = useState<string | null>(null);
+
+  // Proposal revision / decline modal
+  const [modalQuote, setModalQuote] = useState<{
+    quote: ClientQuote;
+    mode: 'revise' | 'decline';
+  } | null>(null);
+  const [modalNote, setModalNote] = useState('');
 
   useEffect(() => {
     if (preselectedDivisionId) {
       setDivisionId(preselectedDivisionId);
+      setEditingDraftId(undefined);
       setTab('new');
       setCreatedRef(null);
       onConsumePreselect();
@@ -84,6 +139,50 @@ export function RequestsScreen({
     setReqInput('');
   };
 
+  const resetForm = () => {
+    setEditingDraftId(undefined);
+    setProjectTitle('');
+    setDescription('');
+    setRequirements([]);
+    setDraftFiles([]);
+    setReqInput('');
+    setTimeline('Q1–Q2 2027');
+    setFormError(null);
+  };
+
+  const handleResumeDraft = (draft: RequestDraft) => {
+    setEditingDraftId(draft.id);
+    setDivisionId(draft.divisionId);
+    setProjectTitle(draft.projectTitle);
+    setDescription(draft.description);
+    setRequirements(draft.requirements);
+    setTimeline(draft.timeline);
+    setDraftFiles(draft.attachments);
+    setCreatedRef(null);
+    setDraftSavedMsg(null);
+    setFormError(null);
+    setTab('new');
+  };
+
+  const handleSaveAsDraft = () => {
+    if (!projectTitle.trim() && !description.trim()) {
+      setFormError('Add a title or short description before saving a draft.');
+      return;
+    }
+    setFormError(null);
+    onSaveDraft({
+      id: editingDraftId,
+      divisionId,
+      projectTitle: projectTitle.trim() || 'Untitled request draft',
+      description: description.trim(),
+      requirements,
+      timeline: timeline.trim() || 'Flexible',
+      attachments: draftFiles,
+    });
+    setDraftSavedMsg('Draft saved locally. Resume or submit anytime from Drafts.');
+    resetForm();
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!projectTitle.trim()) {
@@ -96,22 +195,22 @@ export function RequestsScreen({
     }
 
     setFormError(null);
+    setDraftSavedMsg(null);
     setSubmitting(true);
     try {
-      const created = await onSubmitRequest({
-        divisionId,
-        projectTitle: projectTitle.trim(),
-        description: description.trim(),
-        requirements,
-        timeline: timeline.trim() || 'Flexible',
-        attachments: draftFiles,
-      });
+      const created = await onSubmitRequest(
+        {
+          divisionId,
+          projectTitle: projectTitle.trim(),
+          description: description.trim(),
+          requirements,
+          timeline: timeline.trim() || 'Flexible',
+          attachments: draftFiles,
+        },
+        editingDraftId
+      );
       setCreatedRef(created.referenceCode);
-      setProjectTitle('');
-      setDescription('');
-      setRequirements([]);
-      setDraftFiles([]);
-      setReqInput('');
+      resetForm();
     } catch {
       setFormError('Unable to submit your request right now. Please try again.');
     } finally {
@@ -126,14 +225,14 @@ export function RequestsScreen({
           Requests
         </h1>
         <p className="text-xs text-[#A1A1AA] mt-1">
-          Submit new engagements, attach briefs, and track scoping.
+          Save drafts, submit enquiries, review quotes, and request revisions.
         </p>
       </div>
 
       <SampleDataBanner compact />
 
       <div
-        className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#17171A] border border-[#27272A]"
+        className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#17171A] border border-[#27272A]"
         role="tablist"
         aria-label="Service requests view"
       >
@@ -144,6 +243,7 @@ export function RequestsScreen({
           onClick={() => {
             setTab('history');
             setCreatedRef(null);
+            setDraftSavedMsg(null);
           }}
           className={`min-h-[40px] rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
             tab === 'history'
@@ -151,7 +251,24 @@ export function RequestsScreen({
               : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
           }`}
         >
-          Request history
+          History ({requests.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'drafts'}
+          onClick={() => {
+            setTab('drafts');
+            setCreatedRef(null);
+            setDraftSavedMsg(null);
+          }}
+          className={`min-h-[40px] rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+            tab === 'drafts'
+              ? 'bg-[#7C3AED] text-white'
+              : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+          }`}
+        >
+          Drafts ({drafts.length})
         </button>
         <button
           type="button"
@@ -171,6 +288,7 @@ export function RequestsScreen({
         </button>
       </div>
 
+      {/* HISTORY TAB */}
       {tab === 'history' && (
         <>
           {viewState === 'loading' && <SkeletonCardList count={3} />}
@@ -184,109 +302,280 @@ export function RequestsScreen({
           {(viewState === 'empty' ||
             (viewState === 'default' && requests.length === 0)) && (
             <EmptyStateView
-              title="No service requests yet"
-              description="Start a new engagement by describing your goals and choosing a VEXNOVA division."
-              actionLabel="Submit request"
+              title="No requests yet"
+              description="Start a new project enquiry or draft scope whenever you are ready."
+              actionLabel="New request"
               onAction={() => setTab('new')}
             />
           )}
           {viewState === 'default' && requests.length > 0 && (
             <div className="space-y-3">
-              {requests.map((req) => (
-                <article
-                  key={req.id}
-                  className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-3"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] text-[#A1A1AA] tabular-nums">
-                      {req.referenceCode} · {req.createdAt}
-                    </span>
-                    <RequestStatusLabel status={req.status} />
-                  </div>
-                  <h2 className="font-display text-[15px] font-semibold text-[#FAFAFA] leading-snug">
-                    {req.projectTitle}
-                  </h2>
-                  <p className="text-[11px] text-[#A78BFA]">{req.divisionName}</p>
-                  <p className="text-xs leading-relaxed text-[#A1A1AA]">
-                    {req.description}
-                  </p>
-                  {req.requirements.length > 0 && (
-                    <p className="text-[11px] text-[#A1A1AA] pt-1 border-t border-[#27272A]">
-                      Requirements: {req.requirements.join(' · ')}
+              {requests.map((req) => {
+                const activeIdx = stepIndexForStatus(req.status);
+                const linkedQuote = req.linkedQuoteId
+                  ? quotes.find((q) => q.id === req.linkedQuoteId)
+                  : undefined;
+
+                return (
+                  <div
+                    key={req.id}
+                    className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-mono text-[11px] text-[#A1A1AA] tabular-nums">
+                        {req.referenceCode} · {req.updatedAt}
+                      </span>
+                      <RequestStatusLabel status={req.status} />
+                    </div>
+
+                    <div>
+                      <h2 className="font-display text-[15px] font-semibold text-[#FAFAFA] leading-snug">
+                        {req.projectTitle}
+                      </h2>
+                      <p className="text-[11px] text-[#A78BFA] mt-0.5">
+                        {req.divisionName} · {req.timeline}
+                      </p>
+                    </div>
+
+                    {/* Request Progress Stepper */}
+                    <div className="grid grid-cols-4 gap-1.5 pt-1">
+                      {PROGRESS_STEPS.map((label, idx) => {
+                        const reached = idx <= activeIdx;
+                        return (
+                          <div key={label} className="space-y-1">
+                            <div
+                              className={`h-1 rounded-full ${
+                                reached ? 'bg-[#7C3AED]' : 'bg-white/[0.1]'
+                              }`}
+                            />
+                            <p
+                              className={`text-[10px] truncate ${
+                                reached ? 'text-[#D4D4D8] font-medium' : 'text-[#71717A]'
+                              }`}
+                            >
+                              {label}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <p className="text-xs leading-relaxed text-[#A1A1AA]">
+                      {req.description}
                     </p>
-                  )}
 
-                  <AttachmentPanel
-                    title="Attachments"
-                    scopeType="request"
-                    scopeId={req.id}
-                    uploadedBy={uploadedBy}
-                    files={req.attachments}
-                    onUpload={(doc) => onUploadRequestFile(req.id, doc)}
-                    onRemove={(docId) => onRemoveRequestFile(req.id, docId)}
-                  />
+                    {req.requirements.length > 0 && (
+                      <p className="text-[11px] text-[#D4D4D8]">
+                        Scope: {req.requirements.join(' · ')}
+                      </p>
+                    )}
 
-                  <div className="flex items-center justify-between gap-2 pt-1">
-                    <span className="text-[11px] text-[#A1A1AA] tabular-nums">
-                      Timeline: {req.timeline}
-                    </span>
+                    {/* Linked Quotation & Proposal Controls */}
+                    {linkedQuote && (
+                      <div className="rounded-xl bg-[#121214] border border-[#27272A] p-3 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <p className="font-mono text-[11px] text-[#A78BFA] tabular-nums">
+                              Proposal {linkedQuote.referenceCode} · {linkedQuote.status}
+                            </p>
+                            <p className="text-sm font-semibold text-[#FAFAFA] tabular-nums">
+                              {formatKes(linkedQuote.totalKes)}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={onOpenBillingQuotes}
+                            className="text-[11px] font-medium text-[#60A5FA] hover:underline cursor-pointer whitespace-nowrap"
+                          >
+                            View quote
+                          </button>
+                        </div>
+
+                        {linkedQuote.revisionHistory.length > 0 && (
+                          <div className="pt-1 border-t border-[#27272A] space-y-1">
+                            <p className="text-[10.5px] font-medium text-[#A1A1AA]">
+                              Revision history ({linkedQuote.revisionHistory.length})
+                            </p>
+                            {linkedQuote.revisionHistory.slice(0, 2).map((rev) => (
+                              <p
+                                key={rev.id}
+                                className="text-[11px] text-[#FDE68A] leading-snug"
+                              >
+                                {rev.createdAt}: {rev.note}
+                              </p>
+                            ))}
+                          </div>
+                        )}
+
+                        {(linkedQuote.status === 'Pending' ||
+                          linkedQuote.status === 'Revision Requested') && (
+                          <div className="grid grid-cols-3 gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => onAcceptQuote(linkedQuote.id)}
+                              className="min-h-[38px] px-2 rounded-lg bg-[#10B981] text-[#0A0A0A] text-[11px] font-semibold hover:bg-[#34D399] cursor-pointer whitespace-nowrap"
+                            >
+                              Accept
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setModalQuote({ quote: linkedQuote, mode: 'revise' });
+                                setModalNote('');
+                              }}
+                              className="min-h-[38px] px-2 rounded-lg bg-[#17171A] border border-[#27272A] text-[#FAFAFA] text-[11px] font-medium hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+                            >
+                              Revise
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setModalQuote({ quote: linkedQuote, mode: 'decline' });
+                                setModalNote('');
+                              }}
+                              className="min-h-[38px] px-2 rounded-lg bg-[#17171A] border border-[#27272A] text-[#FCA5A5] text-[11px] font-medium hover:border-[#F87171]/40 cursor-pointer whitespace-nowrap"
+                            >
+                              Decline
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <AttachmentPanel
+                      title="Attachments"
+                      scopeType="request"
+                      scopeId={req.id}
+                      uploadedBy={uploadedBy}
+                      files={req.attachments}
+                      onUpload={(doc) => onUploadRequestFile(req.id, doc)}
+                      onRemove={(docId) => onRemoveRequestFile(req.id, docId)}
+                      compact
+                    />
+
                     <WhatsAppRefButton
                       referenceCode={req.referenceCode}
-                      title={req.projectTitle}
-                      label="WhatsApp"
+                      contextTitle={req.projectTitle}
+                      label={`Ask on WhatsApp (${req.referenceCode})`}
+                      className="w-full justify-center"
                     />
                   </div>
-                </article>
-              ))}
+                );
+              })}
             </div>
           )}
         </>
       )}
 
-      {tab === 'new' && createdRef && (
-        <div className="rounded-2xl bg-[#17171A] border border-[#10B981]/25 p-6 text-center space-y-3 animate-vex-fade">
-          <div className="w-11 h-11 rounded-full bg-[#10B981]/12 flex items-center justify-center text-[#10B981] mx-auto">
-            <CheckCircle2 className="w-5 h-5" />
-          </div>
-          <h2 className="font-display text-[18px] font-semibold text-[#FAFAFA]">
-            Request recorded
-          </h2>
-          <p className="text-xs leading-relaxed text-[#A1A1AA]">
-            Reference{' '}
-            <span className="font-mono text-[#FAFAFA] tabular-nums">
-              {createdRef}
-            </span>{' '}
-            has been added to your preview history.
-          </p>
-          <div className="pt-2 flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setTab('history');
-                setCreatedRef(null);
+      {/* DRAFTS TAB */}
+      {tab === 'drafts' && (
+        <section className="space-y-3">
+          {drafts.length === 0 ? (
+            <EmptyStateView
+              title="No saved drafts"
+              description="Save partially completed service enquiries anytime and come back when your scope is ready."
+              actionLabel="Start a draft"
+              onAction={() => {
+                resetForm();
+                setTab('new');
               }}
-              className="w-full min-h-[44px] rounded-xl bg-[#7C3AED] text-white text-sm font-medium hover:bg-[#6D28D9] cursor-pointer"
-            >
-              View request history
-            </button>
-            <WhatsAppRefButton
-              referenceCode={createdRef}
-              topic="I just submitted this request in VEXNOVA CLIENT."
-              label="Share reference on WhatsApp"
-              fullWidth
             />
-          </div>
-        </div>
+          ) : (
+            drafts.map((draft) => {
+              const div = divisions.find((d) => d.id === draft.divisionId);
+              return (
+                <div
+                  key={draft.id}
+                  className="rounded-2xl bg-[#17171A] border border-[#27272A] p-4 space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[11px] text-[#A1A1AA]">
+                      Draft · {draft.savedAt}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteDraft(draft.id)}
+                      aria-label={`Delete draft ${draft.projectTitle}`}
+                      className="min-w-[34px] min-h-[34px] -mt-1 -mr-1 rounded-lg flex items-center justify-center text-[#A1A1AA] hover:text-[#F87171] hover:bg-[#F87171]/10 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <h2 className="text-[15px] font-semibold text-[#FAFAFA]">
+                    {draft.projectTitle}
+                  </h2>
+                  <p className="text-[11px] text-[#A78BFA]">
+                    {div?.shortTitle ?? 'VEXNOVA LABS'} · {draft.timeline}
+                  </p>
+                  {draft.description && (
+                    <p className="text-xs text-[#A1A1AA] line-clamp-2">
+                      {draft.description}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleResumeDraft(draft)}
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#121214] border border-[#27272A] text-xs font-medium text-[#FAFAFA] inline-flex items-center justify-center gap-1.5 hover:border-white/[0.2] cursor-pointer"
+                  >
+                    <FileEdit className="w-3.5 h-3.5 text-[#A78BFA]" />
+                    <span>Edit & submit draft</span>
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </section>
       )}
 
-      {tab === 'new' && !createdRef && (
-        <form onSubmit={handleSubmit} className="space-y-4 animate-vex-fade">
+      {/* NEW REQUEST TAB */}
+      {tab === 'new' && (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {createdRef && (
+            <div className="rounded-2xl bg-[#10B981]/10 border border-[#10B981]/25 p-4 flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-[#10B981]">
+                  Request {createdRef} submitted
+                </p>
+                <p className="text-[11px] text-[#D4D4D8] leading-relaxed">
+                  Saved in local preview history. Follow progress or review quotes anytime.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {draftSavedMsg && (
+            <div className="rounded-2xl bg-[#7C3AED]/15 border border-[#7C3AED]/30 p-3.5 flex items-start justify-between gap-2 text-xs text-[#E9D5FF]">
+              <span>{draftSavedMsg}</span>
+              <button
+                type="button"
+                onClick={() => setTab('drafts')}
+                className="underline font-medium shrink-0 cursor-pointer"
+              >
+                View drafts
+              </button>
+            </div>
+          )}
+
+          {editingDraftId && (
+            <div className="flex items-center justify-between text-[11px] text-[#A78BFA]">
+              <span>Editing saved draft</span>
+              <button
+                type="button"
+                onClick={resetForm}
+                className="underline cursor-pointer"
+              >
+                Start blank
+              </button>
+            </div>
+          )}
+
           <div>
             <label
               htmlFor="req-division"
               className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
             >
-              VEXNOVA division
+              VEXNOVA LABS division
             </label>
             <select
               id="req-division"
@@ -295,8 +584,8 @@ export function RequestsScreen({
               className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] text-[13px] focus:outline-none focus:border-[#7C3AED]"
             >
               {divisions.map((div) => (
-                <option key={div.id} value={div.id} className="bg-[#17171A]">
-                  {div.indexNumber}. {div.title}
+                <option key={div.id} value={div.id} className="bg-[#121214]">
+                  {div.indexNumber}. {div.shortTitle}
                 </option>
               ))}
             </select>
@@ -313,11 +602,8 @@ export function RequestsScreen({
               id="req-title"
               type="text"
               value={projectTitle}
-              onChange={(e) => {
-                setProjectTitle(e.target.value);
-                if (formError) setFormError(null);
-              }}
-              placeholder="e.g., Partner API security review"
+              onChange={(e) => setProjectTitle(e.target.value)}
+              placeholder="e.g. Customer Portal Phase 2"
               className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] placeholder-[#71717A] text-[13px] focus:outline-none focus:border-[#7C3AED]"
             />
           </div>
@@ -327,82 +613,17 @@ export function RequestsScreen({
               htmlFor="req-desc"
               className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
             >
-              Project description
+              Description & business objective
             </label>
             <textarea
               id="req-desc"
-              rows={4}
+              rows={3}
               value={description}
-              onChange={(e) => {
-                setDescription(e.target.value);
-                if (formError) setFormError(null);
-              }}
-              placeholder="Outline the business objective, scope, and current systems involved."
-              className="w-full px-3.5 py-3 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] placeholder-[#71717A] text-[13px] leading-relaxed focus:outline-none focus:border-[#7C3AED] resize-none"
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Outline the workflow, users, and outcome you want delivered."
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] placeholder-[#71717A] text-[13px] leading-relaxed focus:outline-none focus:border-[#7C3AED] resize-none"
             />
           </div>
-
-          <div>
-            <label
-              htmlFor="req-items"
-              className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
-            >
-              Key requirements
-            </label>
-            <div className="flex gap-2">
-              <input
-                id="req-items"
-                type="text"
-                value={reqInput}
-                onChange={(e) => setReqInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleAddRequirement();
-                  }
-                }}
-                placeholder="Add requirement and tap +"
-                className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] placeholder-[#71717A] text-[13px] focus:outline-none focus:border-[#7C3AED]"
-              />
-              <button
-                type="button"
-                onClick={handleAddRequirement}
-                aria-label="Add requirement"
-                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#1F1F23] border border-[#27272A] text-[#FAFAFA] flex items-center justify-center hover:bg-[#27272A] cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-            </div>
-            {requirements.length > 0 && (
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                {requirements.map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() =>
-                      setRequirements((prev) => prev.filter((r) => r !== item))
-                    }
-                    className="min-h-[32px] px-2.5 rounded-lg bg-[#1F1F23] border border-[#27272A] text-xs text-[#D4D4D8] inline-flex items-center gap-1.5 hover:border-[#F87171]/40 cursor-pointer"
-                  >
-                    <span>{item}</span>
-                    <X className="w-3 h-3 text-[#A1A1AA]" />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <AttachmentPanel
-            title="Attach brief or specs"
-            scopeType="request"
-            scopeId="draft"
-            uploadedBy={uploadedBy}
-            files={draftFiles}
-            onUpload={(doc) => setDraftFiles((prev) => [...prev, doc])}
-            onRemove={(docId) =>
-              setDraftFiles((prev) => prev.filter((d) => d.id !== docId))
-            }
-          />
 
           <div>
             <label
@@ -416,36 +637,170 @@ export function RequestsScreen({
               type="text"
               value={timeline}
               onChange={(e) => setTimeline(e.target.value)}
-              placeholder="e.g., Q1 2027"
-              className="w-full min-h-[46px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] placeholder-[#71717A] text-[13px] focus:outline-none focus:border-[#7C3AED]"
+              placeholder="e.g. 6–8 weeks or Q2 2027"
+              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] placeholder-[#71717A] text-[13px] focus:outline-none focus:border-[#7C3AED]"
             />
           </div>
 
-          {formError && (
-            <div
-              role="alert"
-              className="rounded-xl bg-[#F87171]/10 border border-[#F87171]/25 p-3 flex items-start gap-2 text-xs text-[#FCA5A5]"
+          <div>
+            <label
+              htmlFor="req-item"
+              className="block text-xs font-medium text-[#D4D4D8] mb-1.5"
             >
+              Key requirements
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="req-item"
+                type="text"
+                value={reqInput}
+                onChange={(e) => setReqInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddRequirement();
+                  }
+                }}
+                placeholder="Add requirement..."
+                className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] placeholder-[#71717A] text-[13px] focus:outline-none focus:border-[#7C3AED]"
+              />
+              <button
+                type="button"
+                onClick={handleAddRequirement}
+                aria-label="Add requirement"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#17171A] border border-[#27272A] flex items-center justify-center text-[#FAFAFA] hover:border-white/[0.2] cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
+            {requirements.length > 0 && (
+              <div className="mt-2 divide-y divide-[#27272A] border-t border-b border-[#27272A]">
+                {requirements.map((item) => (
+                  <div
+                    key={item}
+                    className="py-2 flex items-center justify-between gap-2 text-xs text-[#D4D4D8]"
+                  >
+                    <span>{item}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRequirements((prev) => prev.filter((r) => r !== item))
+                      }
+                      aria-label={`Remove ${item}`}
+                      className="text-[#A1A1AA] hover:text-[#F87171] cursor-pointer p-1"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <AttachmentPanel
+            title="Brief & reference files"
+            scopeType="request"
+            scopeId="draft"
+            uploadedBy={uploadedBy}
+            files={draftFiles}
+            onUpload={(doc) => setDraftFiles((prev) => [doc, ...prev])}
+            onRemove={(docId) =>
+              setDraftFiles((prev) => prev.filter((d) => d.id !== docId))
+            }
+            compact
+          />
+
+          {formError && (
+            <div className="rounded-xl bg-[#F87171]/10 border border-[#F87171]/25 p-3 flex items-start gap-2 text-xs text-[#FCA5A5]">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#F87171]" />
               <span>{formError}</span>
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full min-h-[48px] px-5 rounded-xl bg-[#7C3AED] text-white text-sm font-medium flex items-center justify-center gap-2 hover:bg-[#6D28D9] active:scale-[0.99] transition-all disabled:opacity-70 cursor-pointer whitespace-nowrap"
-          >
-            {submitting ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Submitting request...</span>
-              </>
-            ) : (
-              <span>Submit service request</span>
-            )}
-          </button>
+          <div className="grid grid-cols-[auto_1fr] gap-2">
+            <button
+              type="button"
+              onClick={handleSaveAsDraft}
+              className="min-h-[48px] px-4 rounded-xl bg-[#17171A] border border-[#27272A] text-[#FAFAFA] text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+            >
+              <Save className="w-4 h-4 text-[#A78BFA]" />
+              <span>Save draft</span>
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="min-h-[48px] px-4 rounded-xl bg-[#7C3AED] text-white text-sm font-medium flex items-center justify-center gap-2 hover:bg-[#6D28D9] cursor-pointer disabled:opacity-70"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Submitting...</span>
+                </>
+              ) : (
+                <span>Submit request</span>
+              )}
+            </button>
+          </div>
         </form>
+      )}
+
+      {/* Proposal Revision / Decline Modal */}
+      {modalQuote && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl bg-[#121214] border border-[#27272A] p-5 space-y-4 animate-vex-sheet">
+            <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-[17px] font-semibold text-[#FAFAFA]">
+                {modalQuote.mode === 'revise'
+                  ? `Request revision · ${modalQuote.quote.referenceCode}`
+                  : `Decline ${modalQuote.quote.referenceCode}`}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalQuote(null)}
+                aria-label="Close"
+                className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#A1A1AA] hover:bg-white/[0.06] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-[#A1A1AA]">
+              {modalQuote.mode === 'revise'
+                ? 'Your note stays attached to this quote’s revision history so prior terms are preserved.'
+                : 'Optionally share a short reason for declining this proposal.'}
+            </p>
+            <textarea
+              rows={3}
+              value={modalNote}
+              onChange={(e) => setModalNote(e.target.value)}
+              placeholder={
+                modalQuote.mode === 'revise'
+                  ? 'e.g. Split into two milestones or adjust scope...'
+                  : 'Optional note...'
+              }
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#17171A] border border-[#27272A] text-[13px] text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-[#7C3AED] resize-none"
+            />
+            <button
+              type="button"
+              disabled={modalQuote.mode === 'revise' && !modalNote.trim()}
+              onClick={() => {
+                if (modalQuote.mode === 'revise') {
+                  onRequestQuoteRevision(modalQuote.quote.id, modalNote.trim());
+                } else {
+                  onDeclineQuote(modalQuote.quote.id, modalNote.trim());
+                }
+                setModalQuote(null);
+              }}
+              className={`w-full min-h-[46px] rounded-xl text-sm font-medium cursor-pointer disabled:opacity-50 ${
+                modalQuote.mode === 'revise'
+                  ? 'bg-[#7C3AED] text-white hover:bg-[#6D28D9]'
+                  : 'bg-[#F87171] text-[#0A0A0A] hover:bg-[#FCA5A5]'
+              }`}
+            >
+              {modalQuote.mode === 'revise' ? 'Send revision note' : 'Decline proposal'}
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

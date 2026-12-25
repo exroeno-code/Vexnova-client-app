@@ -100,23 +100,39 @@ fun ServiceRatingCard(
     }
 }
 
+private enum class BillingTab(val label: String) {
+    Quotes("Quotes"),
+    Invoices("Invoices"),
+    Payments("Payments"),
+    Plans("Plans")
+}
+
 @Composable
 fun BillingScreen(
     quotes: List<ClientQuote>,
     invoices: List<ClientInvoice>,
+    payments: List<PaymentRecord>,
+    subscriptions: List<SubscriptionPlan>,
     onBack: () -> Unit,
     onAcceptQuote: (String) -> Unit,
     onDeclineQuote: (String, String) -> Unit,
-    onPayInvoice: (String, String, (Result<ClientInvoice>) -> Unit) -> Unit
+    onRequestQuoteRevision: (String, String) -> Unit,
+    onPayInvoice: (String, String, (Result<ClientInvoice>) -> Unit) -> Unit,
+    onToggleSubscription: (String) -> Unit
 ) {
-    var showInvoices by remember { mutableStateOf(false) }
+    var activeTab by remember { mutableStateOf(BillingTab.Quotes) }
     var decliningQuote by remember { mutableStateOf<ClientQuote?>(null) }
     var declineReason by remember { mutableStateOf("") }
+    var revisingQuote by remember { mutableStateOf<ClientQuote?>(null) }
+    var revisionNote by remember { mutableStateOf("") }
     var payingInvoice by remember { mutableStateOf<ClientInvoice?>(null) }
     var mpesaPhone by remember { mutableStateOf("0712 345 678") }
     var mpesaError by remember { mutableStateOf<String?>(null) }
     var isProcessing by remember { mutableStateOf(false) }
     var receiptMessage by remember { mutableStateOf<String?>(null) }
+
+    val outstandingKes = invoices.filter { it.status != InvoiceStatus.Paid }.sumOf { it.amountKes }
+    val paidTotalKes = payments.sumOf { it.amountKes }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -125,21 +141,43 @@ fun BillingScreen(
     ) {
         item {
             TextButton(onClick = onBack) { Text("Back") }
-            Text("Quotes & Invoices", style = MaterialTheme.typography.headlineMedium)
+            Text("Billing & Records", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(6.dp))
             Text("Sample preview · M-Pesa STK Push is simulated locally", style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = !showInvoices,
-                    onClick = { showInvoices = false },
-                    label = { Text("Quotes (${quotes.size})") }
-                )
-                FilterChip(
-                    selected = showInvoices,
-                    onClick = { showInvoices = true },
-                    label = { Text("Invoices (${invoices.size})") }
-                )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    color = SurfaceElevated,
+                    border = BorderStroke(1.dp, OutlineSubtle)
+                ) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Outstanding", style = MaterialTheme.typography.labelMedium)
+                        Text(formatKes(outstandingKes), style = MaterialTheme.typography.titleMedium, color = if (outstandingKes > 0) StateWarning else StateSuccess)
+                    }
+                }
+                Surface(
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    color = SurfaceElevated,
+                    border = BorderStroke(1.dp, OutlineSubtle)
+                ) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Total paid", style = MaterialTheme.typography.labelMedium)
+                        Text(formatKes(paidTotalKes), style = MaterialTheme.typography.titleMedium, color = InkPrimary)
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                BillingTab.entries.forEach { tab ->
+                    FilterChip(
+                        selected = activeTab == tab,
+                        onClick = { activeTab = tab },
+                        label = { Text(tab.label, maxLines = 1) }
+                    )
+                }
             }
         }
 
@@ -149,80 +187,181 @@ fun BillingScreen(
             }
         }
 
-        if (!showInvoices) {
-            items(quotes, key = { it.id }) { quote ->
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = SurfaceElevated,
-                    border = BorderStroke(1.dp, OutlineSubtle)
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            "${quote.referenceCode} · ${quote.status.label} · Valid until ${quote.validUntil}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (quote.status == QuoteStatus.Accepted) StateSuccess else BrandVioletSoft
-                        )
-                        Text(quote.title, style = MaterialTheme.typography.titleMedium)
-                        Text(quote.summary, style = MaterialTheme.typography.bodySmall)
-                        quote.items.forEach { line ->
+        when (activeTab) {
+            BillingTab.Quotes -> {
+                items(quotes, key = { it.id }) { quote ->
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = SurfaceElevated,
+                        border = BorderStroke(1.dp, OutlineSubtle)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                "${quote.referenceCode} · ${quote.status.label} · Valid until ${quote.validUntil}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = when (quote.status) {
+                                    QuoteStatus.Accepted -> StateSuccess
+                                    QuoteStatus.RevisionRequested -> StateWarning
+                                    QuoteStatus.Declined -> StateDanger
+                                    QuoteStatus.Pending -> BrandVioletSoft
+                                }
+                            )
+                            Text(quote.title, style = MaterialTheme.typography.titleMedium)
+                            Text(quote.summary, style = MaterialTheme.typography.bodySmall)
+                            quote.items.forEach { line ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(line.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                                    Text(formatKes(line.amountKes), style = MaterialTheme.typography.bodySmall, color = InkPrimary)
+                                }
+                            }
+                            HorizontalDivider(color = OutlineSubtle)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(line.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                                Text(formatKes(line.amountKes), style = MaterialTheme.typography.bodySmall, color = InkPrimary)
+                                Text("Total", style = MaterialTheme.typography.titleMedium)
+                                Text(formatKes(quote.totalKes), style = MaterialTheme.typography.titleMedium, color = InkPrimary)
                             }
-                        }
-                        HorizontalDivider(color = OutlineSubtle)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Total", style = MaterialTheme.typography.titleMedium)
-                            Text(formatKes(quote.totalKes), style = MaterialTheme.typography.titleMedium, color = InkPrimary)
-                        }
-                        if (quote.status == QuoteStatus.Pending) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { onAcceptQuote(quote.id) }, modifier = Modifier.weight(1f)) {
-                                    Text("Accept")
-                                }
-                                OutlinedButton(onClick = { decliningQuote = quote }, modifier = Modifier.weight(1f)) {
-                                    Text("Decline")
+                            if (quote.revisionHistory.isNotEmpty()) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = SurfaceDark,
+                                    border = BorderStroke(1.dp, OutlineSubtle)
+                                ) {
+                                    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text("Revision history", style = MaterialTheme.typography.labelMedium, color = StateWarning)
+                                        quote.revisionHistory.forEach { rev ->
+                                            Text("${rev.author} · ${rev.createdAt}: ${rev.note}", style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
                                 }
                             }
+                            if (quote.status == QuoteStatus.Pending || quote.status == QuoteStatus.RevisionRequested) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(onClick = { onAcceptQuote(quote.id) }, modifier = Modifier.weight(1f)) {
+                                        Text("Accept")
+                                    }
+                                    OutlinedButton(onClick = { revisingQuote = quote }, modifier = Modifier.weight(1f)) {
+                                        Text("Revise")
+                                    }
+                                }
+                                OutlinedButton(onClick = { decliningQuote = quote }, modifier = Modifier.fillMaxWidth()) {
+                                    Text("Decline", color = StateDanger)
+                                }
+                            }
+                            WhatsAppRefButton(quote.referenceCode, quote.title, "Ask on WhatsApp", Modifier.fillMaxWidth())
                         }
-                        WhatsAppRefButton(quote.referenceCode, quote.title, "Ask on WhatsApp", Modifier.fillMaxWidth())
                     }
                 }
             }
-        } else {
-            items(invoices, key = { it.id }) { inv ->
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = SurfaceElevated,
-                    border = BorderStroke(1.dp, OutlineSubtle)
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            "${inv.referenceCode} · ${inv.status.label} · Due ${inv.dueDate}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (inv.status == InvoiceStatus.Paid) StateSuccess else StateWarning
-                        )
-                        Text(inv.title, style = MaterialTheme.typography.titleMedium)
-                        Text(formatKes(inv.amountKes), style = MaterialTheme.typography.titleLarge, color = InkPrimary)
-                        if (inv.status == InvoiceStatus.Paid && inv.mpesaReceiptCode != null) {
-                            Text("Receipt ${inv.mpesaReceiptCode} · Paid ${inv.paidAt ?: ""}", color = StateSuccess, style = MaterialTheme.typography.bodySmall)
-                        } else {
-                            Button(
-                                onClick = {
-                                    payingInvoice = inv
-                                    mpesaError = null
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(containerColor = StateSuccess, contentColor = Obsidian)
-                            ) {
-                                Text("Pay with M-Pesa (preview)", fontWeight = FontWeight.SemiBold)
+            BillingTab.Invoices -> {
+                items(invoices, key = { it.id }) { inv ->
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = SurfaceElevated,
+                        border = BorderStroke(1.dp, OutlineSubtle)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                "${inv.referenceCode} · ${inv.status.label} · Due ${inv.dueDate}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (inv.status == InvoiceStatus.Paid) StateSuccess else StateWarning
+                            )
+                            Text(inv.title, style = MaterialTheme.typography.titleMedium)
+                            Text(formatKes(inv.amountKes), style = MaterialTheme.typography.titleLarge, color = InkPrimary)
+                            if (inv.status == InvoiceStatus.Paid && inv.mpesaReceiptCode != null) {
+                                Text("Receipt ${inv.mpesaReceiptCode} · Paid ${inv.paidAt ?: ""}", color = StateSuccess, style = MaterialTheme.typography.bodySmall)
+                            } else {
+                                Button(
+                                    onClick = {
+                                        payingInvoice = inv
+                                        mpesaError = null
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.buttonColors(containerColor = StateSuccess, contentColor = Obsidian)
+                                ) {
+                                    Text("Pay with M-Pesa (preview)", fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                            WhatsAppRefButton(inv.referenceCode, inv.title, "Ask on WhatsApp", Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            }
+            BillingTab.Payments -> {
+                items(payments, key = { it.id }) { pay ->
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = SurfaceElevated,
+                        border = BorderStroke(1.dp, OutlineSubtle)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("${pay.invoiceRef} · ${pay.paidAt}", style = MaterialTheme.typography.labelMedium, color = StateSuccess)
+                                Text(formatKes(pay.amountKes), style = MaterialTheme.typography.titleMedium, color = InkPrimary)
+                            }
+                            Text(pay.title, style = MaterialTheme.typography.bodyMedium, color = InkPrimary)
+                            Text("${pay.method} · Receipt ${pay.receiptCode}", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+            BillingTab.Plans -> {
+                items(subscriptions, key = { it.id }) { sub ->
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = SurfaceElevated,
+                        border = BorderStroke(1.dp, OutlineSubtle)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("${sub.divisionName} · ${sub.status}", style = MaterialTheme.typography.labelMedium, color = if (sub.status == "Active") StateSuccess else StateWarning)
+                                Text("${formatKes(sub.amountKes)}/${sub.billingCycle}", style = MaterialTheme.typography.labelMedium, color = InkPrimary)
+                            }
+                            Text(sub.name, style = MaterialTheme.typography.titleMedium)
+                            Text("Next renewal ${sub.nextRenewalDate} · ${sub.hoursUsed}/${sub.hoursIncluded} hrs used", style = MaterialTheme.typography.bodySmall)
+                            LinearProgressIndicator(
+                                progress = { (sub.hoursUsed.toFloat() / sub.hoursIncluded.coerceAtLeast(1)).coerceIn(0f, 1f) },
+                                modifier = Modifier.fillMaxWidth().height(6.dp),
+                                color = BrandViolet,
+                                trackColor = SurfaceHigh
+                            )
+                            sub.includedScope.forEach { scopeItem ->
+                                Text("· $scopeItem", style = MaterialTheme.typography.bodySmall)
+                            }
+                            OutlinedButton(onClick = { onToggleSubscription(sub.id) }, modifier = Modifier.fillMaxWidth()) {
+                                Text(if (sub.status == "Active") "Pause plan (preview)" else "Resume plan (preview)")
                             }
                         }
-                        WhatsAppRefButton(inv.referenceCode, inv.title, "Ask on WhatsApp", Modifier.fillMaxWidth())
                     }
                 }
             }
         }
+    }
+
+    revisingQuote?.let { q ->
+        AlertDialog(
+            onDismissRequest = { revisingQuote = null },
+            title = { Text("Request revision · ${q.referenceCode}") },
+            text = {
+                OutlinedTextField(
+                    value = revisionNote,
+                    onValueChange = { revisionNote = it },
+                    label = { Text("What should we adjust?") },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (revisionNote.isNotBlank()) {
+                        onRequestQuoteRevision(q.id, revisionNote.trim())
+                        revisionNote = ""
+                        revisingQuote = null
+                    }
+                }) { Text("Submit revision") }
+            },
+            dismissButton = {
+                TextButton(onClick = { revisingQuote = null }) { Text("Cancel") }
+            }
+        )
     }
 
     decliningQuote?.let { q ->

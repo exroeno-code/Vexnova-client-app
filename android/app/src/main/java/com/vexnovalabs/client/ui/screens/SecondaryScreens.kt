@@ -87,12 +87,17 @@ fun ServiceDetailScreen(
 @Composable
 fun RequestsScreen(
     requests: List<ServiceRequest>,
+    drafts: List<RequestDraft>,
     divisions: List<ServiceDivision>,
-    onSubmitRequest: (NewServiceRequestInput) -> Unit
+    onSubmitRequest: (NewServiceRequestInput, String?) -> Unit,
+    onSaveDraft: (String, String, ServiceDivisionId) -> Unit,
+    onDeleteDraft: (String) -> Unit
 ) {
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
-    var submitted by remember { mutableStateOf(false) }
+    var selectedDivision by remember { mutableStateOf(divisions.first().id) }
+    var editingDraftId by remember { mutableStateOf<String?>(null) }
+    var feedback by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -104,42 +109,81 @@ fun RequestsScreen(
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(
                 value = title,
-                onValueChange = { title = it; submitted = false },
+                onValueChange = { title = it; feedback = null },
                 label = { Text("Project title") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = description,
-                onValueChange = { description = it; submitted = false },
+                onValueChange = { description = it; feedback = null },
                 label = { Text("Description & requirements") },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 3
             )
             Spacer(Modifier.height(10.dp))
-            Button(
-                onClick = {
-                    if (title.isNotBlank() && description.isNotBlank()) {
-                        onSubmitRequest(
-                            NewServiceRequestInput(
-                                divisionId = divisions.first().id,
-                                projectTitle = title.trim(),
-                                description = description.trim(),
-                                requirements = emptyList(),
-                                timeline = "Q1 2027"
-                            )
-                        )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        onSaveDraft(title.trim(), description.trim(), selectedDivision)
                         title = ""
                         description = ""
-                        submitted = true
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(14.dp)
-            ) { Text("Submit service request") }
-            if (submitted) {
+                        editingDraftId = null
+                        feedback = "Draft saved locally."
+                    },
+                    modifier = Modifier.weight(1f).height(48.dp)
+                ) { Text("Save draft") }
+                Button(
+                    onClick = {
+                        if (title.isNotBlank() && description.isNotBlank()) {
+                            onSubmitRequest(
+                                NewServiceRequestInput(
+                                    divisionId = selectedDivision,
+                                    projectTitle = title.trim(),
+                                    description = description.trim(),
+                                    requirements = emptyList(),
+                                    timeline = "Q1 2027"
+                                ),
+                                editingDraftId
+                            )
+                            title = ""
+                            description = ""
+                            editingDraftId = null
+                            feedback = "Request added to sample history."
+                        }
+                    },
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) { Text("Submit") }
+            }
+            if (feedback != null) {
                 Spacer(Modifier.height(8.dp))
-                Text("Request added to sample history.", color = StateSuccess, style = MaterialTheme.typography.bodySmall)
+                Text(feedback!!, color = StateSuccess, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        if (drafts.isNotEmpty()) {
+            item { Text("Saved drafts (${drafts.size})", style = MaterialTheme.typography.titleMedium) }
+            items(drafts, key = { it.id }) { draft ->
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = SurfaceDark,
+                    border = BorderStroke(1.dp, OutlineSubtle)
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Draft · ${draft.savedAt}", style = MaterialTheme.typography.labelMedium, color = StateWarning)
+                        Text(draft.projectTitle, style = MaterialTheme.typography.titleMedium)
+                        Text(draft.description, style = MaterialTheme.typography.bodySmall)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = {
+                                title = draft.projectTitle
+                                description = draft.description
+                                selectedDivision = draft.divisionId
+                                editingDraftId = draft.id
+                            }) { Text("Edit") }
+                            TextButton(onClick = { onDeleteDraft(draft.id) }) { Text("Delete", color = StateDanger) }
+                        }
+                    }
+                }
             }
         }
         item { Text("Request history", style = MaterialTheme.typography.titleMedium) }
@@ -153,6 +197,9 @@ fun RequestsScreen(
                     Text("${req.referenceCode} · ${req.status.label}", style = MaterialTheme.typography.labelMedium, color = BrandVioletSoft)
                     Text(req.projectTitle, style = MaterialTheme.typography.titleMedium)
                     Text(req.divisionName, style = MaterialTheme.typography.bodySmall)
+                    if (req.linkedQuoteId != null) {
+                        Text("Linked quotation ready in Billing", style = MaterialTheme.typography.labelMedium, color = StateSuccess)
+                    }
                     WhatsAppRefButton(req.referenceCode, req.projectTitle, "Follow up on WhatsApp", Modifier.fillMaxWidth())
                 }
             }
@@ -166,6 +213,14 @@ fun SupportScreen(
     onBack: () -> Unit,
     onSelectTicket: (String) -> Unit
 ) {
+    var statusFilter by remember { mutableStateOf<TicketStatus?>(null) }
+    var categoryFilter by remember { mutableStateOf<SupportCategory?>(null) }
+
+    val filtered = tickets.filter { t ->
+        (statusFilter == null || t.status == statusFilter) &&
+            (categoryFilter == null || t.category == categoryFilter)
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(20.dp),
@@ -174,8 +229,22 @@ fun SupportScreen(
         item {
             TextButton(onClick = onBack) { Text("Back") }
             Text("Support", style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(selected = statusFilter == null, onClick = { statusFilter = null }, label = { Text("All") })
+                TicketStatus.entries.forEach { st ->
+                    FilterChip(selected = statusFilter == st, onClick = { statusFilter = st }, label = { Text(st.label, maxLines = 1) })
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(selected = categoryFilter == null, onClick = { categoryFilter = null }, label = { Text("Any category") })
+                listOf(SupportCategory.Technical, SupportCategory.Security, SupportCategory.Billing).forEach { cat ->
+                    FilterChip(selected = categoryFilter == cat, onClick = { categoryFilter = cat }, label = { Text(cat.label, maxLines = 1) })
+                }
+            }
         }
-        items(tickets, key = { it.id }) { ticket ->
+        items(filtered, key = { it.id }) { ticket ->
             Surface(
                 modifier = Modifier.fillMaxWidth().clickable { onSelectTicket(ticket.id) },
                 shape = RoundedCornerShape(16.dp),
@@ -183,7 +252,7 @@ fun SupportScreen(
                 border = BorderStroke(1.dp, OutlineSubtle)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("${ticket.referenceCode} · ${ticket.priority.label} · ${ticket.status.label}", style = MaterialTheme.typography.labelMedium, color = BrandCobaltSoft)
+                    Text("${ticket.referenceCode} · ${ticket.category.label} · ${ticket.priority.label} · ${ticket.status.label}", style = MaterialTheme.typography.labelMedium, color = BrandCobaltSoft)
                     Text(ticket.subject, style = MaterialTheme.typography.titleMedium)
                 }
             }
@@ -201,6 +270,7 @@ fun TicketConversationScreen(
     var draft by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(20.dp)) {
         TextButton(onClick = onBack) { Text("Back to Support") }
+        Text("${ticket.referenceCode} · ${ticket.category.label}", style = MaterialTheme.typography.labelMedium, color = BrandCobaltSoft)
         Text(ticket.subject, style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(6.dp))
         WhatsAppRefButton(ticket.referenceCode, ticket.subject, "WhatsApp with ${ticket.referenceCode}", Modifier.fillMaxWidth())
@@ -252,8 +322,16 @@ fun TicketConversationScreen(
 fun NotificationsScreen(
     notifications: List<AppNotification>,
     onBack: () -> Unit,
+    onToggleRead: (String) -> Unit,
     onMarkAllRead: () -> Unit
 ) {
+    var unreadOnly by remember { mutableStateOf(false) }
+    var categoryFilter by remember { mutableStateOf<NotificationCategory?>(null) }
+
+    val filtered = notifications.filter { n ->
+        (!unreadOnly || !n.isRead) && (categoryFilter == null || n.category == categoryFilter)
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(20.dp),
@@ -265,15 +343,27 @@ fun NotificationsScreen(
                 TextButton(onClick = onMarkAllRead) { Text("Mark all read") }
             }
             Text("Notifications", style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(selected = !unreadOnly && categoryFilter == null, onClick = { unreadOnly = false; categoryFilter = null }, label = { Text("All") })
+                FilterChip(selected = unreadOnly, onClick = { unreadOnly = !unreadOnly }, label = { Text("Unread") })
+                FilterChip(selected = categoryFilter == NotificationCategory.Project, onClick = { categoryFilter = if (categoryFilter == NotificationCategory.Project) null else NotificationCategory.Project }, label = { Text("Project") })
+                FilterChip(selected = categoryFilter == NotificationCategory.Billing, onClick = { categoryFilter = if (categoryFilter == NotificationCategory.Billing) null else NotificationCategory.Billing }, label = { Text("Billing") })
+            }
         }
-        items(notifications, key = { it.id }) { item ->
+        items(filtered, key = { it.id }) { item ->
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = SurfaceElevated,
-                border = BorderStroke(1.dp, OutlineSubtle)
+                color = if (item.isRead) SurfaceDark else SurfaceElevated,
+                border = BorderStroke(1.dp, if (item.isRead) OutlineSubtle else BrandViolet.copy(alpha = 0.5f))
             ) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("${item.category} · ${item.timestamp}", style = MaterialTheme.typography.labelMedium, color = BrandVioletSoft)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("${item.category} · ${item.timestamp}", style = MaterialTheme.typography.labelMedium, color = BrandVioletSoft)
+                        TextButton(onClick = { onToggleRead(item.id) }) {
+                            Text(if (item.isRead) "Mark unread" else "Mark read", style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
                     Text(item.title, style = MaterialTheme.typography.titleMedium)
                     Text(item.body, style = MaterialTheme.typography.bodySmall)
                 }
@@ -285,13 +375,26 @@ fun NotificationsScreen(
 @Composable
 fun AccountScreen(
     profile: CustomerProfile,
+    organization: OrganizationSettings,
     preferences: LocalClientPreferences,
+    commPrefs: CommunicationPreferences,
+    activityLog: List<AccountActivityEvent>,
+    sessions: List<ActiveSession>,
+    onUpdateOrganization: (OrganizationSettings) -> Unit,
     onUpdatePreferences: ((LocalClientPreferences) -> LocalClientPreferences) -> Unit,
+    onUpdateCommPrefs: ((CommunicationPreferences) -> CommunicationPreferences) -> Unit,
+    onRevokeSession: (String) -> Unit,
     onOpenBilling: () -> Unit,
     onOpenTeam: () -> Unit,
     onOpenSupport: () -> Unit,
     onSignOut: () -> Unit
 ) {
+    var showOrgDialog by remember { mutableStateOf(false) }
+    var showActivityDialog by remember { mutableStateOf(false) }
+    var companyName by remember(organization) { mutableStateOf(organization.companyName) }
+    var billingEmail by remember(organization) { mutableStateOf(organization.billingEmail) }
+    var phone by remember(organization) { mutableStateOf(organization.phone) }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(20.dp),
@@ -309,13 +412,14 @@ fun AccountScreen(
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(profile.displayName.ifBlank { "No display name set" }, style = MaterialTheme.typography.titleLarge)
                     Text(profile.email, style = MaterialTheme.typography.bodySmall)
-                    Text("public.profiles · display_name (max 80 chars)", style = MaterialTheme.typography.labelMedium)
+                    Text("${organization.companyName} · Local preview", style = MaterialTheme.typography.bodySmall, color = BrandVioletSoft)
+                    Text("public.profiles stores only display_name (max 80 chars)", style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
         item {
             OutlinedButton(onClick = onOpenBilling, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                Text("Quotes & Invoices (M-Pesa)")
+                Text("Billing, Quotes & Subscriptions")
             }
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = onOpenTeam, modifier = Modifier.fillMaxWidth().height(48.dp)) {
@@ -324,6 +428,39 @@ fun AccountScreen(
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = onOpenSupport, modifier = Modifier.fillMaxWidth().height(48.dp)) {
                 Text("Support center")
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { showOrgDialog = true }, modifier = Modifier.weight(1f).height(44.dp)) {
+                    Text("Organization", maxLines = 1)
+                }
+                OutlinedButton(onClick = { showActivityDialog = true }, modifier = Modifier.weight(1f).height(44.dp)) {
+                    Text("Activity log", maxLines = 1)
+                }
+            }
+        }
+        item {
+            Text("Communication preferences (local only)", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PreferredChannel.entries.forEach { ch ->
+                    FilterChip(
+                        selected = commPrefs.preferredChannel == ch,
+                        onClick = { onUpdateCommPrefs { it.copy(preferredChannel = ch) } },
+                        label = { Text(ch.label, maxLines = 1) }
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Quiet hours (${commPrefs.quietHoursWindow})", style = MaterialTheme.typography.bodySmall)
+                Switch(
+                    checked = commPrefs.quietHoursEnabled,
+                    onCheckedChange = { enabled -> onUpdateCommPrefs { it.copy(quietHoursEnabled = enabled) } }
+                )
             }
         }
         item {
@@ -343,12 +480,85 @@ fun AccountScreen(
             }
         }
         item {
+            Text("Active sessions (${sessions.size})", style = MaterialTheme.typography.titleMedium)
+        }
+        items(sessions, key = { it.id }) { sess ->
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = SurfaceElevated,
+                border = BorderStroke(1.dp, OutlineSubtle)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(sess.device, style = MaterialTheme.typography.bodyMedium, color = InkPrimary)
+                        Text("${sess.browserOrApp} · ${sess.location} · ${sess.lastActive}", style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (!sess.isCurrent) {
+                        TextButton(onClick = { onRevokeSession(sess.id) }) {
+                            Text("Revoke", color = StateDanger)
+                        }
+                    } else {
+                        Text("Current", style = MaterialTheme.typography.labelMedium, color = StateSuccess)
+                    }
+                }
+            }
+        }
+        item {
             Button(
                 onClick = onSignOut,
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = SurfaceHigh, contentColor = StateDanger)
             ) { Text("Sign out") }
         }
+    }
+
+    if (showOrgDialog) {
+        AlertDialog(
+            onDismissRequest = { showOrgDialog = false },
+            title = { Text("Organization settings") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = companyName, onValueChange = { companyName = it }, label = { Text("Company name") })
+                    OutlinedTextField(value = billingEmail, onValueChange = { billingEmail = it }, label = { Text("Billing email") })
+                    OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("Phone") })
+                    Text("Stored locally in preview · public.profiles unchanged.", style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onUpdateOrganization(organization.copy(companyName = companyName.trim(), billingEmail = billingEmail.trim(), phone = phone.trim()))
+                    showOrgDialog = false
+                }) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showOrgDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (showActivityDialog) {
+        AlertDialog(
+            onDismissRequest = { showActivityDialog = false },
+            title = { Text("Account activity") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    activityLog.take(8).forEach { ev ->
+                        Column {
+                            Text("${ev.category} · ${ev.timestamp}", style = MaterialTheme.typography.labelMedium, color = BrandVioletSoft)
+                            Text(ev.title, style = MaterialTheme.typography.bodyMedium, color = InkPrimary)
+                            Text(ev.detail, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showActivityDialog = false }) { Text("Close") }
+            }
+        )
     }
 }
 
