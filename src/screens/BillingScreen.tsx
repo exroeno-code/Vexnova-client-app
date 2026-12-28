@@ -325,7 +325,7 @@ export function BillingScreen({
                   <button
                     type="button"
                     onClick={() => onAcceptQuote(quote.id)}
-                    className="min-h-[42px] px-2 rounded-xl bg-[#10B981] text-[#050505] text-xs font-semibold hover:bg-[#34D399] cursor-pointer whitespace-nowrap"
+                    className="min-h-[44px] px-2 rounded-xl bg-[#10B981] text-[#050505] text-xs font-semibold hover:bg-[#34D399] cursor-pointer whitespace-nowrap"
                   >
                     Accept
                   </button>
@@ -335,7 +335,7 @@ export function BillingScreen({
                       setQuoteModal({ quote, mode: 'revise' });
                       setQuoteNote('');
                     }}
-                    className="min-h-[42px] px-2 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-[#FFFFFF] text-xs font-medium hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+                    className="min-h-[44px] px-2 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-[#FFFFFF] text-xs font-medium hover:border-[#D4AF37]/45 cursor-pointer whitespace-nowrap"
                   >
                     Revise
                   </button>
@@ -345,7 +345,7 @@ export function BillingScreen({
                       setQuoteModal({ quote, mode: 'decline' });
                       setQuoteNote('');
                     }}
-                    className="min-h-[42px] px-2 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-[#FCA5A5] text-xs font-medium hover:border-[#F87171]/40 cursor-pointer whitespace-nowrap"
+                    className="min-h-[44px] px-2 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-[#FCA5A5] text-xs font-medium hover:border-[#F87171]/40 cursor-pointer whitespace-nowrap"
                   >
                     Decline
                   </button>
@@ -424,7 +424,7 @@ export function BillingScreen({
                     <button
                       type="button"
                       onClick={() => downloadInvoiceReceipt(inv)}
-                      className="w-full min-h-[44px] px-4 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] inline-flex items-center justify-center gap-2 hover:border-white/[0.2] cursor-pointer"
+                      className="w-full min-h-[44px] px-4 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] inline-flex items-center justify-center gap-2 hover:border-[#D4AF37]/45 cursor-pointer"
                     >
                       <Download className="w-4 h-4 text-[#10B981]" />
                       <span>Download receipt</span>
@@ -479,7 +479,7 @@ export function BillingScreen({
                     type="button"
                     aria-label={`Download receipt ${pay.receiptCode}`}
                     onClick={() => downloadPaymentReceipt(pay)}
-                    className="min-w-[40px] min-h-[40px] rounded-xl bg-[#141414] border border-[#2B2820] flex items-center justify-center text-[#FFFFFF] hover:border-white/[0.2] cursor-pointer shrink-0"
+                    className="min-w-[44px] min-h-[44px] rounded-xl bg-[#141414] border border-[#2B2820] flex items-center justify-center text-[#FFFFFF] hover:border-[#D4AF37]/45 cursor-pointer shrink-0"
                   >
                     <Download className="w-4 h-4 text-[#10B981]" />
                   </button>
@@ -551,7 +551,7 @@ export function BillingScreen({
                   <button
                     type="button"
                     onClick={() => onToggleSubscriptionStatus(sub.id)}
-                    className="min-h-[42px] px-3 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+                    className="min-h-[44px] px-3 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] hover:border-[#D4AF37]/45 cursor-pointer whitespace-nowrap"
                   >
                     {sub.status === 'Active' ? 'Pause preview' : 'Resume plan'}
                   </button>
@@ -587,7 +587,7 @@ export function BillingScreen({
               type="button"
               onClick={() => setQuoteModal(null)}
               aria-label="Close"
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-[#1C1C1A] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -657,7 +657,7 @@ export function BillingScreen({
               type="button"
               onClick={closePaySheet}
               aria-label="Close"
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-[#1C1C1A] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -819,7 +819,7 @@ export function BillingScreen({
                 <button
                   type="button"
                   onClick={closePaySheet}
-                  className="w-full min-h-[44px] rounded-xl bg-white/[0.06] text-xs font-medium text-[#FFFFFF] cursor-pointer"
+                  className="w-full min-h-[44px] rounded-xl bg-[#1C1C1A] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] hover:border-[#D4AF37]/45 cursor-pointer"
                 >
                   Done
                 </button>

@@ -204,7 +204,7 @@ fun BillingScreen(
                                     QuoteStatus.Accepted -> StateSuccess
                                     QuoteStatus.RevisionRequested -> StateWarning
                                     QuoteStatus.Declined -> StateDanger
-                                    QuoteStatus.Pending -> BrandVioletSoft
+                                    QuoteStatus.Pending -> BrandChampagne
                                 }
                             )
                             Text(quote.title, style = MaterialTheme.typography.titleMedium)
@@ -321,8 +321,8 @@ fun BillingScreen(
                             LinearProgressIndicator(
                                 progress = { (sub.hoursUsed.toFloat() / sub.hoursIncluded.coerceAtLeast(1)).coerceIn(0f, 1f) },
                                 modifier = Modifier.fillMaxWidth().height(6.dp),
-                                color = BrandViolet,
-                                trackColor = SurfaceHigh
+                                color = BrandGold,
+                                trackColor = OutlineSubtle
                             )
                             sub.includedScope.forEach { scopeItem ->
                                 Text("· $scopeItem", style = MaterialTheme.typography.bodySmall)
@@ -476,7 +476,7 @@ fun TeamScreen(
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(member.name, style = MaterialTheme.typography.titleMedium)
                         Text(member.email, style = MaterialTheme.typography.bodySmall)
-                        Text("${member.role.label} · ${member.status} · ${member.projectAccess}", style = MaterialTheme.typography.labelMedium, color = BrandVioletSoft)
+                        Text("${member.role.label} · ${member.status} · ${member.projectAccess}", style = MaterialTheme.typography.labelMedium, color = BrandChampagne)
                     }
                     if (member.role != TeamRole.Owner) {
                         IconButton(onClick = { onRevoke(member.id) }) {
@@ -549,7 +549,7 @@ fun BookMeetingDialog(
                         FilterChip(selected = slot == s, onClick = { slot = s }, label = { Text(s.substringBefore(" ")) })
                     }
                 }
-                OutlinedTextField(value = topic, onValueChange = { topic = it }, label = { Text("Agenda note") })
+                OutlinedTextField(value = topic, onValueChange = { if (it.length <= 200) topic = it }, label = { Text("Agenda note (optional)") }, modifier = Modifier.fillMaxWidth())
                 TextButton(onClick = {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(VEXNOVA_BOOKING_URL)))
                 }) { Text("Open external booking page") }

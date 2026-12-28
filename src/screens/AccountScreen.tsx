@@ -182,9 +182,11 @@ export function AccountScreen({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               aria-label="Change profile picture"
-              className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#D4AF37] border-2 border-[#141414] flex items-center justify-center text-[#050505] cursor-pointer hover:bg-[#B8962E]"
+              className="absolute -bottom-3 -right-3 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center cursor-pointer group"
             >
-              <Camera className="w-3.5 h-3.5" />
+              <span className="w-7 h-7 rounded-full bg-[#D4AF37] border-2 border-[#141414] flex items-center justify-center text-[#050505] group-hover:bg-[#B8962E] transition-colors">
+                <Camera className="w-3.5 h-3.5" />
+              </span>
             </button>
             <input
               ref={fileInputRef}
@@ -244,7 +246,7 @@ export function AccountScreen({
           <button
             type="button"
             onClick={() => onOpenBilling(unpaidInvoicesCount > 0 ? 'invoices' : 'quotes')}
-            className="w-full min-h-[56px] py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] cursor-pointer"
+            className="w-full min-h-[56px] px-1.5 -mx-1.5 py-3 rounded-xl flex items-center justify-between gap-3 text-left hover:bg-[#1C1C1A] transition-colors cursor-pointer"
           >
             <span className="flex items-center gap-3 min-w-0">
               <Receipt className="w-[18px] h-[18px] text-[#10B981] shrink-0" />
@@ -263,7 +265,7 @@ export function AccountScreen({
           <button
             type="button"
             onClick={onOpenTeam}
-            className="w-full min-h-[56px] py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] cursor-pointer"
+            className="w-full min-h-[56px] px-1.5 -mx-1.5 py-3 rounded-xl flex items-center justify-between gap-3 text-left hover:bg-[#1C1C1A] transition-colors cursor-pointer"
           >
             <span className="flex items-center gap-3 min-w-0">
               <Users className="w-[18px] h-[18px] text-[#F0D57A] shrink-0" />
@@ -283,7 +285,7 @@ export function AccountScreen({
               setDraftName(profile.displayName);
               setEditOpen(true);
             }}
-            className="w-full min-h-[54px] py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] cursor-pointer"
+            className="w-full min-h-[54px] px-1.5 -mx-1.5 py-3 rounded-xl flex items-center justify-between gap-3 text-left hover:bg-[#1C1C1A] transition-colors cursor-pointer"
           >
             <span className="flex items-center gap-3 text-[14px] text-[#FFFFFF]">
               <UserCog className="w-[18px] h-[18px] text-[#E4E2DC]" />
@@ -298,7 +300,7 @@ export function AccountScreen({
               setOrgDraft(organization);
               setOrgOpen(true);
             }}
-            className="w-full min-h-[54px] py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] cursor-pointer"
+            className="w-full min-h-[54px] px-1.5 -mx-1.5 py-3 rounded-xl flex items-center justify-between gap-3 text-left hover:bg-[#1C1C1A] transition-colors cursor-pointer"
           >
             <span className="flex items-center gap-3 min-w-0">
               <Building2 className="w-[18px] h-[18px] text-[#E5C76B] shrink-0" />
@@ -315,7 +317,7 @@ export function AccountScreen({
           <button
             type="button"
             onClick={() => setActivityOpen(true)}
-            className="w-full min-h-[54px] py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] cursor-pointer"
+            className="w-full min-h-[54px] px-1.5 -mx-1.5 py-3 rounded-xl flex items-center justify-between gap-3 text-left hover:bg-[#1C1C1A] transition-colors cursor-pointer"
           >
             <span className="flex items-center gap-3 min-w-0">
               <Activity className="w-[18px] h-[18px] text-[#E4E2DC] shrink-0" />
@@ -332,7 +334,7 @@ export function AccountScreen({
           <button
             type="button"
             onClick={onOpenSupport}
-            className="w-full min-h-[54px] py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] cursor-pointer"
+            className="w-full min-h-[54px] px-1.5 -mx-1.5 py-3 rounded-xl flex items-center justify-between gap-3 text-left hover:bg-[#1C1C1A] transition-colors cursor-pointer"
           >
             <span className="flex items-center gap-3 text-[14px] text-[#FFFFFF]">
               <LifeBuoy className="w-[18px] h-[18px] text-[#E5C76B]" />
@@ -344,7 +346,7 @@ export function AccountScreen({
           <button
             type="button"
             onClick={onOpenNotifications}
-            className="w-full min-h-[54px] py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] cursor-pointer"
+            className="w-full min-h-[54px] px-1.5 -mx-1.5 py-3 rounded-xl flex items-center justify-between gap-3 text-left hover:bg-[#1C1C1A] transition-colors cursor-pointer"
           >
             <span className="flex items-center gap-3 text-[14px] text-[#FFFFFF]">
               <Bell className="w-[18px] h-[18px] text-[#E4E2DC]" />
@@ -375,7 +377,7 @@ export function AccountScreen({
                     key={ch}
                     type="button"
                     onClick={() => onUpdateCommPrefs({ preferredChannel: ch })}
-                    className={`min-h-[34px] rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                    className={`min-h-[44px] rounded-lg text-xs font-medium cursor-pointer transition-colors ${
                       active ? 'bg-[#D4AF37] text-[#050505]' : 'text-[#A8A294] hover:text-[#FFFFFF]'
                     }`}
                   >
@@ -402,7 +404,7 @@ export function AccountScreen({
                 onUpdateCommPrefs({ quietHoursEnabled: !commPrefs.quietHoursEnabled })
               }
               className={`w-10 h-6 rounded-full relative transition-colors cursor-pointer shrink-0 ${
-                commPrefs.quietHoursEnabled ? 'bg-[#D4AF37]' : 'bg-white/[0.12]'
+                commPrefs.quietHoursEnabled ? 'bg-[#D4AF37]' : 'bg-[#2B2820]'
               }`}
             >
               <span
@@ -452,7 +454,7 @@ export function AccountScreen({
                     aria-label={`${row.label} push alerts`}
                     onClick={() => onUpdatePreferences(row.key, 'push', !setting.push)}
                     className={`mx-auto w-10 h-6 rounded-full relative transition-colors cursor-pointer ${
-                      setting.push ? 'bg-[#D4AF37]' : 'bg-white/[0.12]'
+                      setting.push ? 'bg-[#D4AF37]' : 'bg-[#2B2820]'
                     }`}
                   >
                     <span
@@ -469,7 +471,7 @@ export function AccountScreen({
                     aria-label={`${row.label} email alerts`}
                     onClick={() => onUpdatePreferences(row.key, 'email', !setting.email)}
                     className={`mx-auto w-10 h-6 rounded-full relative transition-colors cursor-pointer ${
-                      setting.email ? 'bg-[#C59B27]' : 'bg-white/[0.12]'
+                      setting.email ? 'bg-[#C59B27]' : 'bg-[#2B2820]'
                     }`}
                   >
                     <span
@@ -543,14 +545,14 @@ export function AccountScreen({
             href={VEXNOVA_BRAND.whatsappHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] flex items-center justify-center gap-1.5 hover:border-white/[0.2] transition-colors whitespace-nowrap"
+            className="min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] flex items-center justify-center gap-1.5 hover:border-[#10B981]/50 transition-colors whitespace-nowrap"
           >
             <MessageCircle className="w-3.5 h-3.5 text-[#10B981]" />
             <span>WhatsApp</span>
           </a>
           <a
             href={VEXNOVA_BRAND.emailHref}
-            className="min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] flex items-center justify-center gap-1.5 hover:border-white/[0.2] transition-colors whitespace-nowrap"
+            className="min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] flex items-center justify-center gap-1.5 hover:border-[#D4AF37]/45 transition-colors whitespace-nowrap"
           >
             <Mail className="w-3.5 h-3.5 text-[#E5C76B]" />
             <span>Email</span>
@@ -576,7 +578,7 @@ export function AccountScreen({
         <button
           type="button"
           onClick={() => setResetConfirm(true)}
-          className="w-full min-h-[44px] px-4 rounded-xl bg-[#141414] border border-[#2B2820] text-[#E4E2DC] text-xs font-medium flex items-center justify-center gap-2 hover:border-white/[0.2] transition-colors cursor-pointer"
+          className="w-full min-h-[44px] px-4 rounded-xl bg-[#141414] border border-[#2B2820] text-[#E4E2DC] text-xs font-medium flex items-center justify-center gap-2 hover:border-[#D4AF37]/45 transition-colors cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Reset sample preview data</span>
@@ -585,7 +587,7 @@ export function AccountScreen({
         <button
           type="button"
           onClick={() => setSignOutConfirm(true)}
-          className="w-full min-h-[48px] px-5 rounded-xl bg-white/[0.04] border border-[#2B2820] text-[#FCA5A5] text-sm font-medium flex items-center justify-center gap-2 hover:bg-[#F87171]/10 hover:border-[#F87171]/25 transition-colors cursor-pointer"
+          className="w-full min-h-[48px] px-5 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FCA5A5] text-sm font-medium flex items-center justify-center gap-2 hover:bg-[#F87171]/10 hover:border-[#F87171]/25 transition-colors cursor-pointer"
         >
           <LogOut className="w-4 h-4" />
           <span>Sign out</span>
@@ -615,7 +617,7 @@ export function AccountScreen({
               type="button"
               onClick={() => setEditOpen(false)}
               aria-label="Close"
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-[#1C1C1A] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -670,7 +672,7 @@ export function AccountScreen({
               type="button"
               onClick={() => setOrgOpen(false)}
               aria-label="Close"
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-[#1C1C1A] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -727,7 +729,7 @@ export function AccountScreen({
               type="button"
               onClick={() => setActivityOpen(false)}
               aria-label="Close"
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-[#1C1C1A] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -769,7 +771,7 @@ export function AccountScreen({
             <button
               type="button"
               onClick={() => setResetConfirm(false)}
-              className="flex-1 min-h-[44px] rounded-xl bg-white/[0.06] text-[#FFFFFF] text-xs font-medium cursor-pointer"
+              className="flex-1 min-h-[44px] rounded-xl bg-[#1C1C1A] border border-[#2B2820] text-[#FFFFFF] text-xs font-medium hover:border-[#D4AF37]/45 cursor-pointer"
             >
               Cancel
             </button>
@@ -807,7 +809,7 @@ export function AccountScreen({
             <button
               type="button"
               onClick={() => setSignOutConfirm(false)}
-              className="flex-1 min-h-[44px] rounded-xl bg-white/[0.06] text-[#FFFFFF] text-xs font-medium hover:bg-white/[0.1] cursor-pointer"
+              className="flex-1 min-h-[44px] rounded-xl bg-[#1C1C1A] border border-[#2B2820] text-[#FFFFFF] text-xs font-medium hover:border-[#D4AF37]/45 cursor-pointer"
             >
               Cancel
             </button>

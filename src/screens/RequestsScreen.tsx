@@ -246,7 +246,7 @@ export function RequestsScreen({
             setCreatedRef(null);
             setDraftSavedMsg(null);
           }}
-          className={`min-h-[40px] rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+          className={`min-h-[44px] rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
             tab === 'history'
               ? 'bg-[#D4AF37] text-[#050505]'
               : 'text-[#A8A294] hover:text-[#FFFFFF]'
@@ -263,7 +263,7 @@ export function RequestsScreen({
             setCreatedRef(null);
             setDraftSavedMsg(null);
           }}
-          className={`min-h-[40px] rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+          className={`min-h-[44px] rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
             tab === 'drafts'
               ? 'bg-[#D4AF37] text-[#050505]'
               : 'text-[#A8A294] hover:text-[#FFFFFF]'
@@ -279,7 +279,7 @@ export function RequestsScreen({
             setTab('new');
             setCreatedRef(null);
           }}
-          className={`min-h-[40px] rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+          className={`min-h-[44px] rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
             tab === 'new'
               ? 'bg-[#D4AF37] text-[#050505]'
               : 'text-[#A8A294] hover:text-[#FFFFFF]'
@@ -346,7 +346,7 @@ export function RequestsScreen({
                           <div key={label} className="space-y-1">
                             <div
                               className={`h-1 rounded-full ${
-                                reached ? 'bg-[#D4AF37]' : 'bg-white/[0.1]'
+                                reached ? 'bg-[#D4AF37]' : 'bg-[#2B2820]'
                               }`}
                             />
                             <p
@@ -386,7 +386,7 @@ export function RequestsScreen({
                           <button
                             type="button"
                             onClick={onOpenBillingQuotes}
-                            className="text-[11px] font-medium text-[#E5C76B] hover:underline cursor-pointer whitespace-nowrap"
+                            className="min-h-[44px] px-2 -mr-2 inline-flex items-center text-[11px] font-medium text-[#E5C76B] hover:underline cursor-pointer whitespace-nowrap"
                           >
                             View quote
                           </button>
@@ -414,7 +414,7 @@ export function RequestsScreen({
                             <button
                               type="button"
                               onClick={() => onAcceptQuote(linkedQuote.id)}
-                              className="min-h-[38px] px-2 rounded-lg bg-[#10B981] text-[#050505] text-[11px] font-semibold hover:bg-[#34D399] cursor-pointer whitespace-nowrap"
+                              className="min-h-[44px] px-2 rounded-lg bg-[#10B981] text-[#050505] text-[11px] font-semibold hover:bg-[#34D399] cursor-pointer whitespace-nowrap"
                             >
                               Accept
                             </button>
@@ -424,7 +424,7 @@ export function RequestsScreen({
                                 setModalQuote({ quote: linkedQuote, mode: 'revise' });
                                 setModalNote('');
                               }}
-                              className="min-h-[38px] px-2 rounded-lg bg-[#141414] border border-[#2B2820] text-[#FFFFFF] text-[11px] font-medium hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+                              className="min-h-[44px] px-2 rounded-lg bg-[#141414] border border-[#2B2820] text-[#FFFFFF] text-[11px] font-medium hover:border-[#D4AF37]/45 cursor-pointer whitespace-nowrap"
                             >
                               Revise
                             </button>
@@ -434,7 +434,7 @@ export function RequestsScreen({
                                 setModalQuote({ quote: linkedQuote, mode: 'decline' });
                                 setModalNote('');
                               }}
-                              className="min-h-[38px] px-2 rounded-lg bg-[#141414] border border-[#2B2820] text-[#FCA5A5] text-[11px] font-medium hover:border-[#F87171]/40 cursor-pointer whitespace-nowrap"
+                              className="min-h-[44px] px-2 rounded-lg bg-[#141414] border border-[#2B2820] text-[#FCA5A5] text-[11px] font-medium hover:border-[#F87171]/40 cursor-pointer whitespace-nowrap"
                             >
                               Decline
                             </button>
@@ -497,7 +497,7 @@ export function RequestsScreen({
                       type="button"
                       onClick={() => onDeleteDraft(draft.id)}
                       aria-label={`Delete draft ${draft.projectTitle}`}
-                      className="min-w-[34px] min-h-[34px] -mt-1 -mr-1 rounded-lg flex items-center justify-center text-[#A8A294] hover:text-[#F87171] hover:bg-[#F87171]/10 cursor-pointer"
+                      className="min-w-[44px] min-h-[44px] -mt-2 -mr-2 rounded-lg flex items-center justify-center text-[#A8A294] hover:text-[#F87171] hover:bg-[#F87171]/10 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -516,7 +516,7 @@ export function RequestsScreen({
                   <button
                     type="button"
                     onClick={() => handleResumeDraft(draft)}
-                    className="w-full min-h-[42px] px-3 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 hover:border-white/[0.2] cursor-pointer"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 hover:border-[#D4AF37]/45 cursor-pointer"
                   >
                     <FileEdit className="w-3.5 h-3.5 text-[#F0D57A]" />
                     <span>Edit & submit draft</span>
@@ -669,7 +669,7 @@ export function RequestsScreen({
                 type="button"
                 onClick={handleAddRequirement}
                 aria-label="Add requirement"
-                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#141414] border border-[#2B2820] flex items-center justify-center text-[#FFFFFF] hover:border-white/[0.2] cursor-pointer"
+                className="min-w-[44px] min-h-[44px] rounded-xl bg-[#141414] border border-[#2B2820] flex items-center justify-center text-[#FFFFFF] hover:border-[#D4AF37]/45 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -688,7 +688,7 @@ export function RequestsScreen({
                         setRequirements((prev) => prev.filter((r) => r !== item))
                       }
                       aria-label={`Remove ${item}`}
-                      className="text-[#A8A294] hover:text-[#F87171] cursor-pointer p-1"
+                      className="min-w-[44px] min-h-[44px] -my-2 -mr-2 rounded-lg flex items-center justify-center text-[#A8A294] hover:text-[#F87171] hover:bg-[#F87171]/10 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -722,7 +722,7 @@ export function RequestsScreen({
             <button
               type="button"
               onClick={handleSaveAsDraft}
-              className="min-h-[48px] px-4 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+              className="min-h-[48px] px-4 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:border-[#D4AF37]/45 cursor-pointer whitespace-nowrap"
             >
               <Save className="w-4 h-4 text-[#F0D57A]" />
               <span>Save draft</span>
@@ -764,7 +764,7 @@ export function RequestsScreen({
               type="button"
               onClick={() => setModalQuote(null)}
               aria-label="Close"
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-[#1C1C1A] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>

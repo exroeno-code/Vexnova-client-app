@@ -77,9 +77,9 @@ export function ServicesScreen({
             key={div.id}
             type="button"
             onClick={() => onSelectDivision(div.id)}
-            className="w-full rounded-2xl bg-[#141414] border border-[#2B2820] p-4 text-left hover:border-white/[0.18] transition-all cursor-pointer flex items-start gap-3.5"
+            className="w-full rounded-2xl bg-[#141414] border border-[#2B2820] p-4 text-left hover:bg-[#1C1C1A] hover:border-[#D4AF37]/40 transition-all cursor-pointer flex items-start gap-3.5"
           >
-            <div className="w-10 h-10 rounded-xl bg-white/[0.04] border border-[#2B2820] flex items-center justify-center shrink-0 mt-0.5">
+            <div className="w-10 h-10 rounded-xl bg-[#1C1C1A] border border-[#2B2820] flex items-center justify-center shrink-0 mt-0.5">
               <DivisionIcon id={div.id} />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
@@ -200,14 +200,14 @@ export function ServiceDetailScreen({
             href={VEXNOVA_BRAND.whatsappHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] flex items-center justify-center gap-1.5 hover:border-white/[0.2] transition-colors whitespace-nowrap"
+            className="min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] flex items-center justify-center gap-1.5 hover:border-[#10B981]/50 transition-colors whitespace-nowrap"
           >
             <MessageCircle className="w-3.5 h-3.5 text-[#10B981]" />
             <span>WhatsApp</span>
           </a>
           <a
             href={VEXNOVA_BRAND.emailHref}
-            className="min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] flex items-center justify-center gap-1.5 hover:border-white/[0.2] transition-colors whitespace-nowrap"
+            className="min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] flex items-center justify-center gap-1.5 hover:border-[#D4AF37]/45 transition-colors whitespace-nowrap"
           >
             <Mail className="w-3.5 h-3.5 text-[#E5C76B]" />
             <span>Email labs</span>

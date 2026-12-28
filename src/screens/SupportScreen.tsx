@@ -137,7 +137,7 @@ export function SupportScreen({
         <button
           type="button"
           onClick={() => setComposerOpen(true)}
-          className="min-h-[40px] px-3.5 rounded-xl bg-[#D4AF37] text-[#050505] text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#B8962E] cursor-pointer whitespace-nowrap shrink-0"
+          className="min-h-[44px] px-3.5 rounded-xl bg-[#D4AF37] text-[#050505] text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#B8962E] cursor-pointer whitespace-nowrap shrink-0"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>New ticket</span>
@@ -191,7 +191,7 @@ export function SupportScreen({
           id="sup-cat-filter"
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value as 'All' | SupportCategory)}
-          className="flex-1 min-h-[38px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs text-[#FFFFFF] focus:outline-none focus:border-[#D4AF37]"
+          className="flex-1 min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs text-[#FFFFFF] focus:outline-none focus:border-[#D4AF37]"
         >
           <option value="All" className="bg-[#0D0D0D]">All categories</option>
           {SUPPORT_CATEGORIES.map((cat) => (
@@ -229,7 +229,7 @@ export function SupportScreen({
               key={ticket.id}
               type="button"
               onClick={() => onSelectTicket(ticket.id)}
-              className="w-full rounded-2xl bg-[#141414] border border-[#2B2820] p-4 text-left hover:border-white/[0.18] transition-all cursor-pointer space-y-2.5"
+              className="w-full rounded-2xl bg-[#141414] border border-[#2B2820] p-4 text-left hover:border-[#D4AF37]/45 transition-all cursor-pointer space-y-2.5"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -275,7 +275,7 @@ export function SupportScreen({
               onClick={() => setComposerOpen(false)}
               disabled={creating}
               aria-label="Close"
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer disabled:opacity-50"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-[#1C1C1A] cursor-pointer disabled:opacity-50"
             >
               <X className="w-4 h-4" />
             </button>
@@ -462,7 +462,7 @@ export function TicketConversationScreen({
           <button
             type="button"
             onClick={onBack}
-            className="min-h-[40px] -ml-2 px-2 flex items-center gap-1.5 text-sm font-medium text-[#E4E2DC] hover:text-white cursor-pointer"
+            className="min-h-[44px] -ml-2 px-2 flex items-center gap-1.5 text-sm font-medium text-[#E4E2DC] hover:text-white cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Support</span>

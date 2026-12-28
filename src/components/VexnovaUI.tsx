@@ -24,7 +24,7 @@ export function VexnovaLogoMark({ size = 28 }: { size?: number }) {
       alt="VEXNOVA LABS logo"
       width={size}
       height={size}
-      className="shrink-0 rounded-[8px] object-cover border border-white/[0.12] bg-black"
+      className="shrink-0 rounded-[8px] object-cover border border-[#2B2820] bg-black"
     />
   );
 }
@@ -44,7 +44,7 @@ export function AvatarImage({
     return (
       <div
         style={{ width: size, height: size }}
-        className="rounded-full bg-[#1C1C1A] border border-white/10 flex items-center justify-center text-[#A8A294] shrink-0"
+        className="rounded-full bg-[#1C1C1A] border border-[#2B2820] flex items-center justify-center text-[#A8A294] shrink-0"
         aria-label={alt}
       >
         <User className="w-4 h-4" />
@@ -59,7 +59,7 @@ export function AvatarImage({
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       style={{ width: size, height: size }}
-      className="rounded-full object-cover object-top border border-white/12 shrink-0 bg-[#141414]"
+      className="rounded-full object-cover object-top border border-[#2B2820] shrink-0 bg-[#141414]"
     />
   );
 }
@@ -99,7 +99,7 @@ export function ProgressBar({
 
   return (
     <div
-      className="h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden"
+      className="h-1.5 w-full rounded-full bg-[#2B2820] overflow-hidden"
       role="progressbar"
       aria-valuenow={clamped}
       aria-valuemin={0}
@@ -205,7 +205,7 @@ export function SkeletonCardList({ count = 3 }: { count?: number }) {
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
-          className="rounded-2xl bg-[#141414] border border-white/[0.06] p-4 space-y-3"
+          className="rounded-2xl bg-[#141414] border border-[#2B2820] p-4 space-y-3"
         >
           <div className="h-3 w-24 rounded skeleton-shimmer" />
           <div className="h-4 w-3/4 rounded skeleton-shimmer" />
@@ -230,7 +230,7 @@ export function EmptyStateView({
 }) {
   return (
     <div className="rounded-2xl bg-[#141414] border border-[#2B2820] px-6 py-10 text-center flex flex-col items-center animate-vex-fade">
-      <div className="w-11 h-11 rounded-full bg-white/[0.05] flex items-center justify-center text-[#A8A294] mb-4">
+      <div className="w-11 h-11 rounded-full bg-[#1C1C1A] border border-[#2B2820] flex items-center justify-center text-[#F0D57A] mb-4">
         <Inbox className="w-5 h-5" />
       </div>
       <h3 className="text-[15px] font-semibold text-[#FFFFFF] mb-1.5">{title}</h3>
@@ -274,7 +274,7 @@ export function ErrorStateView({
       <button
         type="button"
         onClick={onRetry}
-        className="min-h-[44px] px-5 rounded-xl bg-[#1C1C1A] border border-[#2B2820] text-[#FFFFFF] text-sm font-medium hover:border-white/[0.2] active:scale-[0.98] transition-all inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+        className="min-h-[44px] px-5 rounded-xl bg-[#1C1C1A] border border-[#2B2820] text-[#FFFFFF] text-sm font-medium hover:border-[#D4AF37]/45 active:scale-[0.98] transition-all inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
       >
         <RefreshCw className="w-4 h-4" />
         <span>Try again</span>
@@ -384,7 +384,7 @@ export function AccessibleSheetModal({
           centered ? 'rounded-3xl' : 'rounded-t-3xl sm:rounded-3xl'
         } bg-[#0D0D0D] border border-[#2B2820] p-5 space-y-4 animate-vex-sheet ${maxHeightClass} overflow-y-auto vex-scroll focus:outline-none`}
       >
-        {!centered && <div className="w-10 h-1 bg-white/15 rounded-full mx-auto sm:hidden" />}
+        {!centered && <div className="w-10 h-1 bg-[#2B2820] rounded-full mx-auto sm:hidden" />}
         {children}
       </div>
     </div>

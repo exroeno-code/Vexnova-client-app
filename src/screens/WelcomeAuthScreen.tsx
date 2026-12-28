@@ -132,7 +132,7 @@ export function WelcomeAuthScreen({ onAuthenticated }: WelcomeAuthScreenProps) {
                 type="button"
                 onClick={handleGoogleSignIn}
                 disabled={loadingMethod !== null}
-                className="w-full min-h-[48px] px-5 rounded-xl bg-[#FFFFFF] text-[#050505] font-medium text-[14px] flex items-center justify-center gap-2.5 hover:bg-white active:scale-[0.99] transition-all disabled:opacity-70 cursor-pointer whitespace-nowrap"
+                className="w-full min-h-[48px] px-5 rounded-xl bg-[#FFFFFF] text-[#050505] font-medium text-[14px] flex items-center justify-center gap-2.5 hover:bg-[#E4E2DC] active:scale-[0.99] transition-all disabled:opacity-70 cursor-pointer whitespace-nowrap"
               >
                 {loadingMethod === 'google' ? (
                   <>
@@ -171,7 +171,7 @@ export function WelcomeAuthScreen({ onAuthenticated }: WelcomeAuthScreenProps) {
                   setStep('email_entry');
                 }}
                 disabled={loadingMethod !== null}
-                className="w-full min-h-[48px] px-5 rounded-xl bg-[#141414] border border-white/[0.12] text-[#FFFFFF] font-medium text-[14px] flex items-center justify-center gap-2.5 hover:bg-[#1C1C1A] active:scale-[0.99] transition-all cursor-pointer whitespace-nowrap"
+                className="w-full min-h-[48px] px-5 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] font-medium text-[14px] flex items-center justify-center gap-2.5 hover:bg-[#1C1C1A] hover:border-[#D4AF37]/40 active:scale-[0.99] transition-all cursor-pointer whitespace-nowrap"
               >
                 <Mail className="w-4 h-4 text-[#F0D57A]" />
                 <span>Sign in with email link</span>
@@ -183,7 +183,7 @@ export function WelcomeAuthScreen({ onAuthenticated }: WelcomeAuthScreenProps) {
               <button
                 type="button"
                 onClick={handleSimulateError}
-                className="text-[#A8A294] hover:text-[#FFFFFF] underline underline-offset-2 cursor-pointer"
+                className="min-h-[44px] px-2 text-[#A8A294] hover:text-[#F0D57A] underline underline-offset-2 cursor-pointer"
               >
                 Test error state
               </button>
@@ -216,7 +216,7 @@ export function WelcomeAuthScreen({ onAuthenticated }: WelcomeAuthScreenProps) {
               }}
               placeholder="name@company.com"
               autoComplete="email"
-              className="w-full min-h-[48px] px-4 rounded-xl bg-[#141414] border border-white/[0.12] text-[#FFFFFF] placeholder-[#7A7568] text-[14px] focus:outline-none focus:border-[#D4AF37] transition-colors mb-3"
+              className="w-full min-h-[48px] px-4 rounded-xl bg-[#141414] border border-[#2B2820] text-[#FFFFFF] placeholder-[#7A7568] text-[14px] focus:outline-none focus:border-[#D4AF37] transition-colors mb-3"
             />
 
             {errorMessage && (

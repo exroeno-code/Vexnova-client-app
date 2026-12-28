@@ -149,7 +149,7 @@ export function ProjectsScreen({
                 key={project.id}
                 type="button"
                 onClick={() => onSelectProject(project.id)}
-                className="w-full rounded-2xl bg-[#141414] border border-[#2B2820] p-4 text-left hover:border-white/[0.18] transition-all cursor-pointer space-y-3.5"
+                className="w-full rounded-2xl bg-[#141414] border border-[#2B2820] p-4 text-left hover:bg-[#1C1C1A] hover:border-[#D4AF37]/40 transition-all cursor-pointer space-y-3.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -298,7 +298,7 @@ export function ProjectDetailsScreen({
           <button
             type="button"
             onClick={() => onOpenBookMeeting(project)}
-            className="min-h-[42px] px-3 rounded-xl bg-[#D4AF37] text-[#050505] text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:bg-[#B8962E] cursor-pointer whitespace-nowrap"
+            className="min-h-[44px] px-3 rounded-xl bg-[#D4AF37] text-[#050505] text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:bg-[#B8962E] cursor-pointer whitespace-nowrap"
           >
             <Calendar className="w-3.5 h-3.5" />
             <span>Book lead</span>
@@ -420,7 +420,7 @@ export function ProjectDetailsScreen({
                       <button
                         type="button"
                         onClick={() => onApproveMilestone(project.id, m.id)}
-                        className="min-h-[42px] px-3 rounded-xl bg-[#10B981] text-[#050505] text-xs font-semibold hover:bg-[#34D399] cursor-pointer whitespace-nowrap"
+                        className="min-h-[44px] px-3 rounded-xl bg-[#10B981] text-[#050505] text-xs font-semibold hover:bg-[#34D399] cursor-pointer whitespace-nowrap"
                       >
                         Approve milestone
                       </button>
@@ -430,7 +430,7 @@ export function ProjectDetailsScreen({
                           setChangesMilestone(m);
                           setChangeNote('');
                         }}
-                        className="min-h-[42px] px-3 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-[#FFFFFF] text-xs font-medium hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+                        className="min-h-[44px] px-3 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-[#FFFFFF] text-xs font-medium hover:border-[#D4AF37]/45 cursor-pointer whitespace-nowrap"
                       >
                         Request changes
                       </button>
@@ -473,7 +473,7 @@ export function ProjectDetailsScreen({
             <button
               type="button"
               onClick={() => onOpenSupportForProject(project.id)}
-              className="min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 hover:border-[#D4AF37]/45 cursor-pointer whitespace-nowrap"
             >
               <LifeBuoy className="w-3.5 h-3.5 text-[#E5C76B]" />
               <span>Project support</span>
@@ -481,7 +481,7 @@ export function ProjectDetailsScreen({
             <button
               type="button"
               onClick={onOpenTeam}
-              className="min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 hover:border-[#D4AF37]/45 cursor-pointer whitespace-nowrap"
             >
               <Users className="w-3.5 h-3.5 text-[#F0D57A]" />
               <span>Team access</span>
@@ -737,7 +737,7 @@ export function ProjectDetailsScreen({
                         downloadContent: del.downloadContent,
                       })
                     }
-                    className="min-w-[40px] min-h-[40px] rounded-xl bg-[#0D0D0D] border border-[#2B2820] flex items-center justify-center text-[#FFFFFF] hover:border-white/[0.2] cursor-pointer shrink-0"
+                    className="min-w-[44px] min-h-[44px] rounded-xl bg-[#0D0D0D] border border-[#2B2820] flex items-center justify-center text-[#FFFFFF] hover:border-[#D4AF37]/45 cursor-pointer shrink-0"
                   >
                     <Download className="w-4 h-4" />
                   </button>
@@ -758,7 +758,7 @@ export function ProjectDetailsScreen({
                     <button
                       type="button"
                       onClick={() => onAcceptDeliverable(project.id, del.id)}
-                      className="min-h-[40px] px-3 rounded-xl bg-[#10B981] text-[#050505] text-xs font-semibold hover:bg-[#34D399] cursor-pointer whitespace-nowrap"
+                      className="min-h-[44px] px-3 rounded-xl bg-[#10B981] text-[#050505] text-xs font-semibold hover:bg-[#34D399] cursor-pointer whitespace-nowrap"
                     >
                       Accept deliverable
                     </button>
@@ -768,7 +768,7 @@ export function ProjectDetailsScreen({
                         setRevisingDeliverable(del);
                         setDeliverableNote('');
                       }}
-                      className="min-h-[40px] px-3 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-[#FFFFFF] text-xs font-medium hover:border-white/[0.2] cursor-pointer whitespace-nowrap"
+                      className="min-h-[44px] px-3 rounded-xl bg-[#0D0D0D] border border-[#2B2820] text-[#FFFFFF] text-xs font-medium hover:border-[#D4AF37]/45 cursor-pointer whitespace-nowrap"
                     >
                       Request revision
                     </button>
@@ -810,7 +810,7 @@ export function ProjectDetailsScreen({
               type="button"
               onClick={() => setChangesMilestone(null)}
               aria-label="Close"
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-[#1C1C1A] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -871,7 +871,7 @@ export function ProjectDetailsScreen({
               type="button"
               onClick={() => setRevisingDeliverable(null)}
               aria-label="Close"
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-[#1C1C1A] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>

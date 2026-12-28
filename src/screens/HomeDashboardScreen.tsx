@@ -102,7 +102,7 @@ export function HomeDashboardScreen({
           />
           <div className="min-w-0">
             <p className="text-[11px] text-[#A8A294] truncate">Welcome back</p>
-            <h1 className="font-display text-[18px] font-semibold text-[#FFFFFF] leading-tight truncate group-hover:text-white">
+            <h1 className="font-display text-[18px] font-semibold text-[#FFFFFF] leading-tight truncate group-hover:text-[#F0D57A] transition-colors">
               {firstName}
             </h1>
           </div>
@@ -146,15 +146,15 @@ export function HomeDashboardScreen({
 
       {viewState === 'default' && (
         <>
-          {/* Summary Metrics Row */}
+          {/* Summary Metrics Strip */}
           <section
             aria-label="Overview metrics"
-            className="grid grid-cols-3 gap-2.5"
+            className="grid grid-cols-3 rounded-2xl bg-[#141414] border border-[#2B2820] divide-x divide-[#2B2820] overflow-hidden"
           >
             <button
               type="button"
               onClick={() => onNavigateTab('projects')}
-              className="rounded-2xl bg-[#141414] border border-[#2B2820] p-3.5 text-left hover:bg-[#1C1C1A] transition-colors cursor-pointer"
+              className="p-3.5 text-left hover:bg-[#1C1C1A] transition-colors cursor-pointer"
             >
               <p className="font-mono text-[22px] font-medium text-[#FFFFFF] tabular-nums leading-none mb-1.5">
                 {activeProjects.length}
@@ -167,7 +167,7 @@ export function HomeDashboardScreen({
             <button
               type="button"
               onClick={() => onNavigateTab('requests')}
-              className="rounded-2xl bg-[#141414] border border-[#2B2820] p-3.5 text-left hover:bg-[#1C1C1A] transition-colors cursor-pointer"
+              className="p-3.5 text-left hover:bg-[#1C1C1A] transition-colors cursor-pointer"
             >
               <p className="font-mono text-[22px] font-medium text-[#FFFFFF] tabular-nums leading-none mb-1.5">
                 {pendingRequests.length}
@@ -180,7 +180,7 @@ export function HomeDashboardScreen({
             <button
               type="button"
               onClick={onOpenSupport}
-              className="rounded-2xl bg-[#141414] border border-[#2B2820] p-3.5 text-left hover:bg-[#1C1C1A] transition-colors cursor-pointer"
+              className="p-3.5 text-left hover:bg-[#1C1C1A] transition-colors cursor-pointer"
             >
               <p className="font-mono text-[22px] font-medium text-[#FFFFFF] tabular-nums leading-none mb-1.5">
                 {openTickets.length}
@@ -241,7 +241,7 @@ export function HomeDashboardScreen({
               <button
                 type="button"
                 onClick={() => onOpenProject(leadProject.id)}
-                className="w-full rounded-2xl bg-[#141414] border border-[#2B2820] overflow-hidden text-left hover:border-white/[0.18] transition-all cursor-pointer group"
+                className="w-full rounded-2xl bg-[#141414] border border-[#2B2820] overflow-hidden text-left hover:border-[#D4AF37]/45 transition-all cursor-pointer group"
               >
                 <div className="relative h-28 bg-[#0D0D0D] overflow-hidden">
                   {leadProject.bannerUrl && !bannerFailed && (
@@ -350,7 +350,7 @@ export function HomeDashboardScreen({
               <button
                 type="button"
                 onClick={onOpenBookMeeting}
-                className="min-h-[36px] px-3 rounded-lg bg-[#1C1C1A] border border-[#2B2820] text-[11px] text-[#FFFFFF] shrink-0 cursor-pointer hover:border-white/[0.2]"
+                className="min-h-[44px] px-3.5 rounded-xl bg-[#1C1C1A] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] shrink-0 cursor-pointer hover:border-[#D4AF37]/45 transition-colors"
               >
                 Reschedule
               </button>
@@ -378,7 +378,7 @@ export function HomeDashboardScreen({
                   key={item.id}
                   type="button"
                   onClick={onOpenNotifications}
-                  className="w-full py-3.5 flex items-start justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors cursor-pointer"
+                  className="w-full py-3.5 px-1 -mx-1 rounded-lg flex items-start justify-between gap-3 text-left hover:bg-[#141414] transition-colors cursor-pointer"
                 >
                   <div className="min-w-0">
                     <p className="text-[13px] font-medium text-[#FFFFFF] leading-snug mb-0.5">

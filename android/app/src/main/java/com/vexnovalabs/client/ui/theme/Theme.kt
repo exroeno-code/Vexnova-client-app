@@ -22,21 +22,22 @@ val InkPrimary = Color(0xFFFFFFFF)
 val InkSecondary = Color(0xFFE4E2DC)
 val InkMuted = Color(0xFFA8A294)
 
-val BrandViolet = Color(0xFFD4AF37)      // Classic metallic gold primary accent
-val BrandVioletSoft = Color(0xFFF0D57A)  // Soft champagne gold highlight
-val BrandCobalt = Color(0xFFC59B27)      // Burnished gold secondary accent
-val BrandCobaltSoft = Color(0xFFE5C76B)
+val BrandGold = Color(0xFFD4AF37)         // Classic metallic gold primary accent
+val BrandGoldHover = Color(0xFFB8962E)    // Deepened gold pressed/hover state
+val BrandChampagne = Color(0xFFF0D57A)    // Soft champagne gold highlight
+val BrandAntiqueGold = Color(0xFFC59B27)  // Burnished gold secondary accent
+val BrandGoldSoft = Color(0xFFE5C76B)     // Warm muted gold metadata accent
 
 val StateSuccess = Color(0xFF10B981)
 val StateWarning = Color(0xFFFBBF24)
 val StateDanger = Color(0xFFF87171)
 
 private val VexnovaColorScheme = darkColorScheme(
-    primary = BrandViolet,
+    primary = BrandGold,
     onPrimary = Obsidian,
     primaryContainer = Color(0x33D4AF37),
-    onPrimaryContainer = BrandVioletSoft,
-    secondary = BrandCobalt,
+    onPrimaryContainer = BrandChampagne,
+    secondary = BrandAntiqueGold,
     onSecondary = Obsidian,
     background = Obsidian,
     onBackground = InkPrimary,
@@ -72,6 +73,7 @@ val VexnovaTypography = Typography(
         fontWeight = FontWeight.SemiBold,
         fontSize = 18.sp,
         lineHeight = 23.sp,
+        fontFeatureSettings = "tnum",
         color = InkPrimary
     ),
     titleMedium = TextStyle(
@@ -79,6 +81,7 @@ val VexnovaTypography = Typography(
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
         lineHeight = 20.sp,
+        fontFeatureSettings = "tnum",
         color = InkPrimary
     ),
     bodyLarge = TextStyle(
@@ -100,6 +103,7 @@ val VexnovaTypography = Typography(
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
         lineHeight = 16.sp,
+        fontFeatureSettings = "tnum",
         color = InkMuted
     ),
     labelMedium = TextStyle(
@@ -107,6 +111,16 @@ val VexnovaTypography = Typography(
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 14.sp,
+        letterSpacing = 0.1.sp,
+        fontFeatureSettings = "tnum",
+        color = InkMuted
+    ),
+    labelSmall = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Medium,
+        fontSize = 10.sp,
+        lineHeight = 13.sp,
+        fontFeatureSettings = "tnum",
         color = InkMuted
     )
 )

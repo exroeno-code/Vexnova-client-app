@@ -72,7 +72,7 @@ export function TeamScreen({
         <button
           type="button"
           onClick={() => setInviteOpen(true)}
-          className="min-h-[40px] px-3.5 rounded-xl bg-[#D4AF37] text-[#050505] text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#B8962E] cursor-pointer whitespace-nowrap"
+          className="min-h-[44px] px-3.5 rounded-xl bg-[#D4AF37] text-[#050505] text-xs font-medium inline-flex items-center gap-1.5 hover:bg-[#B8962E] cursor-pointer whitespace-nowrap"
         >
           <UserPlus className="w-3.5 h-3.5" />
           <span>Invite</span>
@@ -126,7 +126,7 @@ export function TeamScreen({
                       setResentId(member.id);
                       window.setTimeout(() => setResentId(null), 1800);
                     }}
-                    className="min-h-[34px] px-3 rounded-lg bg-[#1C1C1A] border border-[#2B2820] text-[11px] text-[#FFFFFF] inline-flex items-center gap-1.5 hover:border-white/[0.2] cursor-pointer"
+                    className="min-h-[44px] px-3 rounded-lg bg-[#1C1C1A] border border-[#2B2820] text-[11px] text-[#FFFFFF] inline-flex items-center gap-1.5 hover:border-[#D4AF37]/45 cursor-pointer"
                   >
                     {resentId === member.id ? (
                       <>
@@ -144,7 +144,7 @@ export function TeamScreen({
                 <button
                   type="button"
                   onClick={() => onRevoke(member.id)}
-                  className="min-h-[34px] px-3 rounded-lg text-[11px] text-[#FCA5A5] hover:bg-[#F87171]/10 inline-flex items-center gap-1 cursor-pointer"
+                  className="min-h-[44px] px-3 rounded-lg text-[11px] text-[#FCA5A5] hover:bg-[#F87171]/10 inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>{member.status === 'Pending' ? 'Revoke' : 'Remove'}</span>
@@ -172,7 +172,7 @@ export function TeamScreen({
               type="button"
               aria-label="Close"
               onClick={() => setInviteOpen(false)}
-              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-[#1C1C1A] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>

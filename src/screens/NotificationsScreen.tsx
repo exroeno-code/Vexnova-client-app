@@ -90,7 +90,7 @@ export function NotificationsScreen({
             type="button"
             onClick={onOpenPreferences}
             aria-label="Notification preferences"
-            className="min-w-[40px] min-h-[40px] rounded-xl text-[#E4E2DC] hover:bg-white/[0.06] flex items-center justify-center cursor-pointer"
+            className="min-w-[44px] min-h-[44px] rounded-xl text-[#E4E2DC] hover:bg-[#1C1C1A] flex items-center justify-center cursor-pointer"
           >
             <SlidersHorizontal className="w-4 h-4" />
           </button>
@@ -98,7 +98,7 @@ export function NotificationsScreen({
             <button
               type="button"
               onClick={onMarkAllRead}
-              className="min-h-[40px] px-2.5 rounded-xl text-xs font-medium text-[#F0D57A] hover:bg-white/[0.04] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] px-3 rounded-xl text-xs font-medium text-[#F0D57A] hover:bg-[#1C1C1A] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <CheckCheck className="w-4 h-4" />
               <span>Mark all</span>

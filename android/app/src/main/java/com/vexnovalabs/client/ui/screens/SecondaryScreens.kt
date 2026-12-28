@@ -40,7 +40,7 @@ fun ServicesScreen(
                 border = BorderStroke(1.dp, OutlineSubtle)
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("${div.indexNumber}.", style = MaterialTheme.typography.labelMedium, color = BrandVioletSoft)
+                    Text("${div.indexNumber}.", style = MaterialTheme.typography.labelMedium, color = BrandChampagne)
                     Text(div.title, style = MaterialTheme.typography.titleMedium)
                     Text(div.tagline, style = MaterialTheme.typography.bodySmall)
                 }
@@ -62,7 +62,7 @@ fun ServiceDetailScreen(
     ) {
         item {
             TextButton(onClick = onBack) { Text("Back to Services") }
-            Text("Division ${division.indexNumber}", style = MaterialTheme.typography.labelMedium, color = BrandVioletSoft)
+            Text("Division ${division.indexNumber}", style = MaterialTheme.typography.labelMedium, color = BrandChampagne)
             Text(division.title, style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(6.dp))
             Text(division.description, style = MaterialTheme.typography.bodyLarge)
@@ -197,7 +197,7 @@ fun RequestsScreen(
                 border = BorderStroke(1.dp, OutlineSubtle)
             ) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("${req.referenceCode} · ${req.status.label}", style = MaterialTheme.typography.labelMedium, color = BrandVioletSoft)
+                    Text("${req.referenceCode} · ${req.status.label}", style = MaterialTheme.typography.labelMedium, color = BrandChampagne)
                     Text(req.projectTitle, style = MaterialTheme.typography.titleMedium)
                     Text(req.divisionName, style = MaterialTheme.typography.bodySmall)
                     if (req.linkedQuoteId != null) {
@@ -268,7 +268,7 @@ fun SupportScreen(
                 border = BorderStroke(1.dp, OutlineSubtle)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("${ticket.referenceCode} · ${ticket.category.label} · ${ticket.priority.label} · ${ticket.status.label}", style = MaterialTheme.typography.labelMedium, color = BrandCobaltSoft)
+                    Text("${ticket.referenceCode} · ${ticket.category.label} · ${ticket.priority.label} · ${ticket.status.label}", style = MaterialTheme.typography.labelMedium, color = BrandGoldSoft)
                     Text(ticket.subject, style = MaterialTheme.typography.titleMedium)
                 }
             }
@@ -329,7 +329,7 @@ fun TicketConversationScreen(
     var draft by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(20.dp)) {
         TextButton(onClick = onBack) { Text("Back to Support") }
-        Text("${ticket.referenceCode} · ${ticket.category.label}", style = MaterialTheme.typography.labelMedium, color = BrandCobaltSoft)
+        Text("${ticket.referenceCode} · ${ticket.category.label}", style = MaterialTheme.typography.labelMedium, color = BrandGoldSoft)
         Text(ticket.subject, style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(6.dp))
         WhatsAppRefButton(ticket.referenceCode, ticket.subject, "WhatsApp with ${ticket.referenceCode}", Modifier.fillMaxWidth())
@@ -338,7 +338,7 @@ fun TicketConversationScreen(
             items(ticket.messages, key = { it.id }) { msg ->
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = if (msg.isFromCustomer) BrandViolet else SurfaceElevated
+                    color = if (msg.isFromCustomer) BrandGold else SurfaceElevated
                 ) {
                     Column(Modifier.padding(12.dp)) {
                         val bubbleText = if (msg.isFromCustomer) Obsidian else InkPrimary
@@ -431,11 +431,11 @@ fun NotificationsScreen(
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = if (item.isRead) SurfaceDark else SurfaceElevated,
-                border = BorderStroke(1.dp, if (item.isRead) OutlineSubtle else BrandViolet.copy(alpha = 0.5f))
+                border = BorderStroke(1.dp, if (item.isRead) OutlineSubtle else OutlineStrong)
             ) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("${item.category} · ${item.timestamp}", style = MaterialTheme.typography.labelMedium, color = BrandVioletSoft)
+                        Text("${item.category} · ${item.timestamp}", style = MaterialTheme.typography.labelMedium, color = if (item.isRead) InkMuted else BrandChampagne)
                         TextButton(onClick = { onToggleRead(item.id) }) {
                             Text(if (item.isRead) "Mark unread" else "Mark read", style = MaterialTheme.typography.labelMedium)
                         }
@@ -501,7 +501,7 @@ fun AccountScreen(
                         }) { Text("Edit") }
                     }
                     Text(profile.email, style = MaterialTheme.typography.bodySmall)
-                    Text("${organization.companyName} · Local preview", style = MaterialTheme.typography.bodySmall, color = BrandVioletSoft)
+                    Text("${organization.companyName} · Local preview", style = MaterialTheme.typography.bodySmall, color = BrandChampagne)
                     Text("public.profiles stores only display_name (max 80 chars)", style = MaterialTheme.typography.labelMedium)
                 }
             }
@@ -698,7 +698,7 @@ fun AccountScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     activityLog.take(8).forEach { ev ->
                         Column {
-                            Text("${ev.category} · ${ev.timestamp}", style = MaterialTheme.typography.labelMedium, color = BrandVioletSoft)
+                            Text("${ev.category} · ${ev.timestamp}", style = MaterialTheme.typography.labelMedium, color = BrandChampagne)
                             Text(ev.title, style = MaterialTheme.typography.bodyMedium, color = InkPrimary)
                             Text(ev.detail, style = MaterialTheme.typography.bodySmall)
                         }

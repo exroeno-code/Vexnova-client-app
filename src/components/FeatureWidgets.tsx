@@ -128,7 +128,7 @@ export function AttachmentPanel({
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploadingName !== null}
-          className="min-h-[36px] px-3 rounded-lg bg-[#141414] border border-[#2B2820] text-[11px] font-medium text-[#FFFFFF] inline-flex items-center gap-1.5 hover:border-white/[0.2] transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
+          className="min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] inline-flex items-center gap-1.5 hover:border-[#D4AF37]/45 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
         >
           {uploadingName ? (
             <>
@@ -178,18 +178,18 @@ export function AttachmentPanel({
                   type="button"
                   onClick={() => downloadDocumentSample(doc)}
                   aria-label={`Download ${doc.fileName}`}
-                  className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[#E4E2DC] hover:bg-white/[0.06] cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#E4E2DC] hover:bg-[#1C1C1A] cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5" />
+                  <Download className="w-4 h-4" />
                 </button>
                 {onRemove && (
                   <button
                     type="button"
                     onClick={() => onRemove(doc.id)}
                     aria-label={`Remove ${doc.fileName}`}
-                    className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[#A8A294] hover:text-[#F87171] hover:bg-[#F87171]/10 cursor-pointer"
+                    className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:text-[#F87171] hover:bg-[#F87171]/10 cursor-pointer"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-4 h-4" />
                   </button>
                 )}
               </div>
@@ -244,7 +244,7 @@ export function ServiceRatingCard({
               type="button"
               onClick={() => setStars(value)}
               aria-label={`Rate ${value} out of 5`}
-              className="min-w-[38px] min-h-[38px] rounded-lg flex items-center justify-center hover:bg-white/[0.06] cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center hover:bg-[#1C1C1A] cursor-pointer"
             >
               <Star
                 className={`w-5 h-5 transition-colors ${
@@ -268,7 +268,7 @@ export function ServiceRatingCard({
           <button
             type="button"
             onClick={() => onSubmit(stars, comment.trim())}
-            className="min-h-[38px] px-4 rounded-lg bg-[#D4AF37] text-[#050505] text-xs font-medium hover:bg-[#B8962E] cursor-pointer"
+            className="min-h-[44px] px-4 rounded-xl bg-[#D4AF37] text-[#050505] text-xs font-medium hover:bg-[#B8962E] cursor-pointer"
           >
             Submit rating
           </button>
@@ -354,7 +354,7 @@ export function BookMeetingSheet({
           onClick={onClose}
           disabled={submitting}
           aria-label="Close"
-          className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-white/[0.06] cursor-pointer disabled:opacity-50"
+          className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#A8A294] hover:bg-[#1C1C1A] cursor-pointer disabled:opacity-50"
         >
           <X className="w-4 h-4" />
         </button>
@@ -369,10 +369,10 @@ export function BookMeetingSheet({
                   key={day}
                   type="button"
                   onClick={() => setDateLabel(day)}
-                  className={`min-h-[40px] px-3 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                  className={`min-h-[44px] px-3 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
                     dateLabel === day
                       ? 'bg-[#D4AF37] border-[#D4AF37] text-[#050505]'
-                      : 'bg-[#141414] border-[#2B2820] text-[#E4E2DC] hover:border-white/[0.2]'
+                      : 'bg-[#141414] border-[#2B2820] text-[#E4E2DC] hover:border-[#D4AF37]/45'
                   }`}
                 >
                   {day}
@@ -389,10 +389,10 @@ export function BookMeetingSheet({
                   key={slot}
                   type="button"
                   onClick={() => setTimeSlot(slot)}
-                  className={`min-h-[40px] px-3 rounded-xl font-mono text-xs tabular-nums border transition-colors cursor-pointer ${
+                  className={`min-h-[44px] px-3 rounded-xl font-mono text-xs tabular-nums border transition-colors cursor-pointer ${
                     timeSlot === slot
                       ? 'bg-[#C59B27] border-[#C59B27] text-[#050505]'
-                      : 'bg-[#141414] border-[#2B2820] text-[#E4E2DC] hover:border-white/[0.2]'
+                      : 'bg-[#141414] border-[#2B2820] text-[#E4E2DC] hover:border-[#D4AF37]/45'
                   }`}
                 >
                   {slot}
@@ -445,7 +445,7 @@ export function BookMeetingSheet({
               href={VEXNOVA_BRAND.bookingExternalUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[42px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 hover:border-white/[0.2] whitespace-nowrap"
+              className="min-h-[44px] px-3 rounded-xl bg-[#141414] border border-[#2B2820] text-xs font-medium text-[#FFFFFF] inline-flex items-center justify-center gap-1.5 hover:border-[#D4AF37]/45 whitespace-nowrap"
             >
               <ExternalLink className="w-3.5 h-3.5 text-[#E5C76B]" />
               <span>External link</span>

@@ -88,11 +88,11 @@ fun VexnovaAppShell(viewModel: MainViewModel) {
                             icon = { Icon(tab.icon, contentDescription = tab.label) },
                             label = { Text(tab.label, maxLines = 1) },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = BrandVioletSoft,
+                                selectedIconColor = BrandChampagne,
                                 selectedTextColor = InkPrimary,
                                 unselectedIconColor = InkMuted,
                                 unselectedTextColor = InkMuted,
-                                indicatorColor = BrandViolet.copy(alpha = 0.2f)
+                                indicatorColor = BrandGold.copy(alpha = 0.2f)
                             )
                         )
                     }

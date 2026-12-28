@@ -18,7 +18,9 @@ val OutlineSubtle = Color(0xFF2B2820)
 val BrandGold = Color(0xFFD4AF37)
 val BrandGoldHover = Color(0xFFB8962E)
 val BrandChampagne = Color(0xFFF0D57A)
-val BrandAntique = Color(0xFFC59B27)
+val BrandAntiqueGold = Color(0xFFC59B27)
+val BrandGoldSoft = Color(0xFFE5C76B)
+val OutlineStrong = Color(0x47D4AF37)
 val StateSuccess = Color(0xFF10B981)
 
 val InkPrimary = Color(0xFFFFFFFF)
@@ -165,7 +167,7 @@ export function AndroidBlueprintPanel({
         </p>
 
         {/* Active View & Data State Controls */}
-        <div className="rounded-2xl bg-[#0A0A0A] border border-white/[0.08] p-4 space-y-4">
+        <div className="rounded-2xl bg-[#0D0D0D] border border-[#2B2820] p-4 space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs text-[#A8A294]">
               <Smartphone className="w-4 h-4 text-[#F0D57A]" />
@@ -185,7 +187,7 @@ export function AndroidBlueprintPanel({
                   key={route.id}
                   type="button"
                   onClick={() => onQuickJump(route.id)}
-                  className="min-h-[34px] px-3 rounded-lg bg-[#141414] border border-white/[0.08] text-xs text-[#E4E2DC] hover:bg-[#1C1C1A] hover:border-white/[0.16] transition-colors cursor-pointer whitespace-nowrap"
+                  className="min-h-[36px] px-3 rounded-lg bg-[#141414] border border-[#2B2820] text-xs text-[#E4E2DC] hover:bg-[#1C1C1A] hover:border-[#D4AF37]/40 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   {route.label}
                 </button>
@@ -193,11 +195,11 @@ export function AndroidBlueprintPanel({
             </div>
           </div>
 
-          <div className="space-y-2 pt-2 border-t border-white/[0.06]">
+          <div className="space-y-2 pt-2 border-t border-[#2B2820]">
             <p className="text-[11px] font-medium text-[#9E9788]">
               Simulate screen state
             </p>
-            <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#141414] border border-white/[0.06]">
+            <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#141414] border border-[#2B2820]">
               {dataStates.map((st) => {
                 const active = viewState === st.id;
                 return (
@@ -205,7 +207,7 @@ export function AndroidBlueprintPanel({
                     key={st.id}
                     type="button"
                     onClick={() => onChangeViewState(st.id)}
-                    className={`min-h-[34px] rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`min-h-[36px] rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                       active
                         ? 'bg-[#D4AF37] text-[#050505]'
                         : 'text-[#A8A294] hover:text-[#FFFFFF]'
@@ -220,8 +222,8 @@ export function AndroidBlueprintPanel({
         </div>
 
         {/* Native Android Kotlin Source Preview */}
-        <div className="rounded-2xl bg-[#0A0A0A] border border-white/[0.08] overflow-hidden">
-          <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-white/[0.07]">
+        <div className="rounded-2xl bg-[#0D0D0D] border border-[#2B2820] overflow-hidden">
+          <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[#2B2820]">
             <div
               className="flex items-center gap-1 overflow-x-auto"
               role="tablist"
@@ -238,8 +240,8 @@ export function AndroidBlueprintPanel({
                     onClick={() => setInspectorTab(key)}
                     className={`min-h-[36px] px-2.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                       active
-                        ? 'bg-white/[0.1] text-[#FFFFFF]'
-                        : 'text-[#9E9788] hover:text-[#E4E2DC]'
+                        ? 'bg-[#D4AF37] text-[#050505]'
+                        : 'text-[#A8A294] hover:text-[#FFFFFF]'
                     }`}
                   >
                     {KOTLIN_SNIPPETS[key].label}
@@ -250,7 +252,7 @@ export function AndroidBlueprintPanel({
             <button
               type="button"
               onClick={handleCopy}
-              className="min-h-[32px] px-2.5 rounded-lg text-[11px] font-medium text-[#D6D1C4] hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+              className="min-h-[36px] px-2.5 rounded-lg text-[11px] font-medium text-[#E4E2DC] hover:text-[#FFFFFF] hover:bg-[#1C1C1A] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
             >
               {copied ? (
                 <>
@@ -265,7 +267,7 @@ export function AndroidBlueprintPanel({
               )}
             </button>
           </div>
-          <div className="px-4 py-2 border-b border-white/[0.05] text-[11px] font-mono text-[#9E9788] truncate">
+          <div className="px-4 py-2 border-b border-[#2B2820] text-[11px] font-mono text-[#A8A294] truncate">
             {snippet.path}
           </div>
           <pre className="p-4 text-[11.5px] leading-[1.6] font-mono text-[#E4E2DC] overflow-x-auto max-h-[260px] vex-scroll">
@@ -275,7 +277,7 @@ export function AndroidBlueprintPanel({
       </div>
 
       {/* Security Footer Note */}
-      <div className="flex items-start gap-2.5 text-xs text-[#9E9788] pt-2 border-t border-white/[0.07]">
+      <div className="flex items-start gap-2.5 text-xs text-[#A8A294] pt-2 border-t border-[#2B2820]">
         <ShieldCheck className="w-4 h-4 text-[#F0D57A] shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           Package <span className="font-mono text-[#D6D1C4]">com.vexnovalabs.client</span> · Min SDK 26 · Interface-only sample repositories ready for your existing Supabase project with zero exposed privileged keys.
