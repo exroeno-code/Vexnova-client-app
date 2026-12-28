@@ -84,3 +84,8 @@ Latest Android preview installers are published on the [**Releases page**](https
     <a href="https://github.com/exroeno-code">github.com/exroeno-code</a>
   </p>
 </div>
+
+
+## AI agent workflow
+
+Every AI assistant, coding agent, subagent, and automation working in this repository must read [AGENTS.md](AGENTS.md) and consult the current [VEXNOVA LABS Skills Archive](https://github.com/exroeno-code/Vexnovalabs-A-Skills) before substantive work. The rule applies to the web preview and native Android application.
